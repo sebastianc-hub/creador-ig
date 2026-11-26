@@ -146,6 +146,7 @@ function instalar() {
   }
   asegurarColumnas_();
   asegurarHojaPublicaciones_();
+  asegurarHojaEventos_();
 
   Logger.log('Listo.\n' +
     'Hoja: https://docs.google.com/spreadsheets/d/' + sheetId + '\n' +
@@ -184,6 +185,14 @@ function doGet(e) {
         asegurarHojaPublicaciones_();
         return json_(tabla_('publicaciones').reverse().slice(0, 200));
       }
+      case 'eventos_dia': { // eventos de la pestaña `eventos` para una fecha (lo consulta el pronóstico)
+        asegurarHojaEventos_();
+        const f = String(p.fecha || Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd')).slice(0, 10);
+        return json_(tabla_('eventos').filter(e => String(e.fecha).slice(0, 10) === f && e.nombre));
+      }
+      case 'eventos': // todos los eventos futuros (para la app)
+        asegurarHojaEventos_();
+        return json_(tabla_('eventos').filter(e => e.nombre).sort((a, b) => String(a.fecha).localeCompare(String(b.fecha))));
       default:
         return json_({ error: 'Acción desconocida: ' + p.accion });
     }
@@ -210,6 +219,24 @@ function doPost(e) {
         return json_(subirAudio_(b));
       case 'narrar_idea': // sin grabación: la voz la genera la IA en el editor
         return json_(narrarIdea_(b));
+      case 'registrar': { // el pronóstico (GitHub) anota su resultado en el historial
+        registrar_(String(b.proyecto || 'pronostico'), String(b.tipo || 'historia'), String(b.resultado || 'desconocido'),
+                   String(b.referencia || ''), String(b.motivo || ''));
+        return json_({ ok: true });
+      }
+      case 'evento_guardar': { // la app agrega o edita un evento
+        asegurarHojaEventos_();
+        const ev = { id: b.id || Utilities.getUuid().slice(0, 8), fecha: String(b.fecha || '').slice(0, 10), nombre: String(b.nombre || '').trim(),
+                     tipo: String(b.tipo || ''), hora_inicio: String(b.hora_inicio || ''), hora_fin: String(b.hora_fin || ''),
+                     zona: String(b.zona || ''), impacto: String(b.impacto || '1'), notas: String(b.notas || '') };
+        if (!ev.fecha || !ev.nombre) return json_({ error: 'Faltan fecha o nombre' });
+        if (!actualizar_('eventos', ev.id, ev)) agregar_('eventos', ev);
+        return json_(ev);
+      }
+      case 'evento_borrar': {
+        asegurarHojaEventos_();
+        return json_({ ok: borrar_('eventos', b.id) });
+      }
       case 'retranscribir': { // una grabación atorada en "transcribiendo" vuelve a intentarlo
         const pr = fila_('proyectos', b.id);
         if (!pr || !pr.archivo_id) return json_({ error: 'Grabación no encontrada' });
@@ -530,6 +557,23 @@ function verificarPronostico() {
   } catch (err) {
     registrar_('pronostico', 'historia', 'desconocido', '', 'no se pudo verificar: ' + err.message);
   }
+}
+
+const COLUMNAS_EVENTOS = ['id', 'fecha', 'nombre', 'tipo', 'hora_inicio', 'hora_fin', 'zona', 'impacto', 'notas'];
+
+/** Pestaña `eventos`: lo que el pronóstico no puede saber solo (FENAPO, partidos, conciertos). */
+function asegurarHojaEventos_() {
+  const ss = SpreadsheetApp.openById(PROPS.getProperty('SHEET_ID'));
+  let h = ss.getSheetByName('eventos');
+  if (!h) {
+    h = ss.insertSheet('eventos');
+    h.getRange('A:Z').setNumberFormat('@');
+    h.getRange(1, 1, 1, COLUMNAS_EVENTOS.length).setValues([COLUMNAS_EVENTOS]).setFontWeight('bold');
+    h.setFrozenRows(1);
+    h.appendRow(['ejemplo', '2027-08-14', 'FENAPO: Teatro del Pueblo', 'feria', '19:00', '01:00', 'Recinto ferial FENAPO', '2',
+                 'Fila de ejemplo: bórrala. fecha AAAA-MM-DD; impacto 1 = sube un nivel, 2 = sube dos.']);
+  }
+  return h;
 }
 
 function asegurarHojaPublicaciones_() {
