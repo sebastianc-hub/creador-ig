@@ -145,6 +145,7 @@ function instalar() {
     PROPS.setProperty('TOKEN', Utilities.getUuid().replace(/-/g, '').slice(0, 20));
   }
   asegurarColumnas_();
+  asegurarHojaPublicaciones_();
 
   Logger.log('Listo.\n' +
     'Hoja: https://docs.google.com/spreadsheets/d/' + sheetId + '\n' +
@@ -179,6 +180,10 @@ function doGet(e) {
       }
       case 'cola_render': // lo consulta la PC
         return json_({ pendientes: tabla_('proyectos').filter(x => x.estado === 'por_editar'), marca: marca_() });
+      case 'historial': { // publicaciones registradas, las más recientes primero
+        asegurarHojaPublicaciones_();
+        return json_(tabla_('publicaciones').reverse().slice(0, 200));
+      }
       default:
         return json_({ error: 'Acción desconocida: ' + p.accion });
     }
@@ -447,6 +452,128 @@ function redactarCaption_(pr) {
   const texto = preguntarIA_(sistema, 'Título: ' + pr.titulo + '\nGuion/transcripción: ' + (pr.texto || pr.guion));
   const ini = texto.indexOf('{'), fin = texto.lastIndexOf('}');
   return String(JSON.parse(texto.slice(ini, fin + 1)).caption || '').trim();
+}
+
+// ============================================================
+// Rutinas diarias (despertador del pronóstico + historial de publicaciones)
+// ============================================================
+//
+// GitHub retrasa los cron horas; el disparo por API es inmediato. Este script, con sus
+// propios disparadores de tiempo, lanza el pronóstico a las 5:45 (reintento 7:00; el
+// candado del workflow evita duplicados) y 25 minutos después revisa en GitHub cómo
+// terminó y lo anota en la pestaña `publicaciones`. Avisa por correo SOLO si falla.
+
+const REPO_PRONOSTICO = 'sebastianc-hub/pronostico-viajes-slp';
+const WORKFLOW_PRONOSTICO = 'pronostico.yml';
+const COLUMNAS_PUBLICACIONES = ['fecha', 'hora', 'proyecto', 'tipo', 'resultado', 'referencia', 'motivo'];
+
+/** Se corre UNA vez desde el editor (y cada vez que cambien las horas): crea los disparadores. */
+function instalarRutinas() {
+  asegurarHojaPublicaciones_();
+  const mias = ['despertarPronostico', 'reintentarPronostico', 'verificarPronostico'];
+  for (const t of ScriptApp.getProjectTriggers()) {
+    if (mias.includes(t.getHandlerFunction())) ScriptApp.deleteTrigger(t);
+  }
+  ScriptApp.newTrigger('despertarPronostico').timeBased().everyDays(1).atHour(5).nearMinute(45).inTimezone(TZ).create();
+  ScriptApp.newTrigger('reintentarPronostico').timeBased().everyDays(1).atHour(7).nearMinute(0).inTimezone(TZ).create();
+  Logger.log('Rutinas instaladas: pronóstico 5:45 (reintento 7:00), hora de ' + TZ + '. Avisos a ' + correoAvisos_());
+}
+
+function despertarPronostico() { lanzarPronostico_('5:45'); }
+function reintentarPronostico() { lanzarPronostico_('7:00'); }
+
+function lanzarPronostico_(cuando) {
+  const hoy = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  try {
+    const r = github_('POST', '/repos/' + REPO_PRONOSTICO + '/actions/workflows/' + WORKFLOW_PRONOSTICO + '/dispatches',
+                      { ref: 'main', inputs: { modo: 'normal' } });
+    if (r.codigo !== 204) throw new Error('GitHub respondió ' + r.codigo + ': ' + r.texto.slice(0, 200));
+    registrar_('pronostico', 'historia', 'lanzado', '', 'disparo de las ' + cuando);
+    // En 25 min revisa cómo terminó.
+    ScriptApp.newTrigger('verificarPronostico').timeBased().after(25 * 60 * 1000).create();
+  } catch (err) {
+    registrar_('pronostico', 'historia', 'falló', '', 'no se pudo lanzar (' + cuando + '): ' + err.message);
+    avisar_('[Creador IG] No se pudo lanzar el pronóstico de ' + hoy,
+            'Disparo de las ' + cuando + '.\n\nError: ' + err.message + '\n\n' +
+            'Revisa: 1) GITHUB_TOKEN vigente y con permiso Actions sobre ' + REPO_PRONOSTICO +
+            '; 2) el workflow activo en GitHub → Actions.\n\nPara publicar a mano: gh workflow run ' +
+            WORKFLOW_PRONOSTICO + ' -R ' + REPO_PRONOSTICO + ' -f modo=normal');
+  }
+}
+
+/** Disparador de un solo uso: mira la última corrida del día y anota el resultado. */
+function verificarPronostico() {
+  for (const t of ScriptApp.getProjectTriggers()) {
+    if (t.getHandlerFunction() === 'verificarPronostico') ScriptApp.deleteTrigger(t);
+  }
+  const hoy = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  try {
+    const r = github_('GET', '/repos/' + REPO_PRONOSTICO + '/actions/workflows/' + WORKFLOW_PRONOSTICO +
+                      '/runs?per_page=5&created=>=' + hoy, null);
+    const corridas = (r.json && r.json.workflow_runs) || [];
+    if (!corridas.length) {
+      registrar_('pronostico', 'historia', 'falló', '', 'GitHub no registra ninguna corrida hoy');
+      avisar_('[Creador IG] El pronóstico de ' + hoy + ' no corrió', 'Se lanzó pero GitHub no muestra la corrida. Revisa Actions.');
+      return;
+    }
+    const ultima = corridas[0];
+    if (ultima.status !== 'completed') {
+      ScriptApp.newTrigger('verificarPronostico').timeBased().after(10 * 60 * 1000).create();
+      return;
+    }
+    if (ultima.conclusion === 'success') {
+      registrar_('pronostico', 'historia', 'publicado', ultima.html_url, '');
+    } else {
+      registrar_('pronostico', 'historia', 'falló', ultima.html_url, 'corrida terminó en ' + ultima.conclusion);
+      avisar_('[Creador IG] El pronóstico de ' + hoy + ' falló', 'La corrida terminó en "' + ultima.conclusion + '".\n' + ultima.html_url);
+    }
+  } catch (err) {
+    registrar_('pronostico', 'historia', 'desconocido', '', 'no se pudo verificar: ' + err.message);
+  }
+}
+
+function asegurarHojaPublicaciones_() {
+  const ss = SpreadsheetApp.openById(PROPS.getProperty('SHEET_ID'));
+  let h = ss.getSheetByName('publicaciones');
+  if (!h) {
+    h = ss.insertSheet('publicaciones');
+    h.getRange('A:Z').setNumberFormat('@');
+    h.getRange(1, 1, 1, COLUMNAS_PUBLICACIONES.length).setValues([COLUMNAS_PUBLICACIONES]).setFontWeight('bold');
+    h.setFrozenRows(1);
+  }
+  return h;
+}
+
+/** Una fila por intento de publicación. Si un día no hay fila, ese día no se intentó. */
+function registrar_(proyecto, tipo, resultado, referencia, motivo) {
+  const h = asegurarHojaPublicaciones_();
+  const ahora = new Date();
+  h.appendRow([Utilities.formatDate(ahora, TZ, 'yyyy-MM-dd'), Utilities.formatDate(ahora, TZ, 'HH:mm'),
+               proyecto, tipo, resultado, referencia || '', motivo || '']);
+}
+
+function github_(metodo, ruta, cuerpo) {
+  const token = PROPS.getProperty('GITHUB_TOKEN');
+  if (!token) throw new Error('Falta GITHUB_TOKEN en Propiedades del script');
+  const opciones = {
+    method: metodo.toLowerCase(), muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+  };
+  if (cuerpo) { opciones.contentType = 'application/json'; opciones.payload = JSON.stringify(cuerpo); }
+  const r = UrlFetchApp.fetch('https://api.github.com' + ruta, opciones);
+  const texto = r.getContentText() || '';
+  let json = null;
+  try { json = texto ? JSON.parse(texto) : null; } catch (_) {}
+  if (r.getResponseCode() >= 400) throw new Error('GitHub ' + r.getResponseCode() + ' en ' + ruta + ': ' + ((json && json.message) || texto.slice(0, 200)));
+  return { codigo: r.getResponseCode(), texto: texto, json: json };
+}
+
+function correoAvisos_() {
+  return PROPS.getProperty('CORREO_AVISOS') || Session.getEffectiveUser().getEmail();
+}
+
+function avisar_(asunto, cuerpo) {
+  try { MailApp.sendEmail(correoAvisos_(), asunto, cuerpo); } catch (_) {}
 }
 
 // ============================================================
