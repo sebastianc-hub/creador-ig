@@ -24,8 +24,9 @@ const COLUMNAS = {
               'video_id', 'caption', 'visuales', 'gancho',
               'ig_container', 'ig_media_id', 'permalink', 'publicado_en',
               'narrar', 'voz',
-              'origen', 'intentos', 'historia', 'ig_historia_container', 'ig_historia_id'],
+              'origen', 'intentos', 'historia', 'ig_historia_container', 'ig_historia_id', 'media_tipo'],
 };
+// media_tipo: 'imagen' | 'video' (vacío = video armado por el editor). Estado 'solo_historia' = subido a mano solo como historia.
 // origen: 'diario' cuando lo creó la rutina del Reel diario. historia: '' | publicando | publicada | error.
 
 // Estados de un proyecto:
@@ -265,6 +266,8 @@ function doPost(e) {
         return json_(pedirPublicacion_(b.id));
       case 'publicar_historia': // el mismo video, como historia (solo si ya está publicado como post)
         return json_(pedirHistoria_(b.id));
+      case 'publicar_manual': // foto o video del teléfono, tal cual, como post / Reel / historia
+        return json_(publicarManual_(b));
       case 'borrar_proyecto': {
         const pr = fila_('proyectos', b.id);
         if (!pr) return json_({ error: 'Grabación no encontrada' });
@@ -717,21 +720,9 @@ function pedirHistoria_(id) {
   asegurarColumnas_();
   const ig = PROPS.getProperty('IG_USER_ID'), token = PROPS.getProperty('IG_TOKEN');
   const base = { media_type: 'STORIES', access_token: token };
-  let contenedor;
-  try {
-    const c = graph_('POST', '/' + ig + '/media', Object.assign({ upload_type: 'resumable' }, base));
-    const bytes = DriveApp.getFileById(pr.video_id).getBlob().getBytes();
-    const r = UrlFetchApp.fetch(c.uri, {
-      method: 'post', contentType: 'application/octet-stream', payload: bytes, muteHttpExceptions: true,
-      headers: { Authorization: 'OAuth ' + token, offset: '0', file_size: String(bytes.length) },
-    });
-    const d = JSON.parse(r.getContentText() || '{}');
-    if (r.getResponseCode() !== 200 || !d.success) throw new Error('subida: ' + r.getContentText().slice(0, 200));
-    contenedor = c.id;
-  } catch (e1) {
-    const url = 'https://drive.google.com/uc?export=download&id=' + pr.video_id;
-    contenedor = graph_('POST', '/' + ig + '/media', Object.assign({ video_url: url }, base)).id;
-  }
+  const contenedor = pr.media_tipo === 'imagen'
+    ? graph_('POST', '/' + ig + '/media', Object.assign({ image_url: 'https://drive.google.com/uc?export=download&id=' + pr.video_id }, base)).id
+    : contenedorVideo_(pr.video_id, base);
   actualizar_('proyectos', id, { historia: 'publicando', ig_historia_container: contenedor });
   ScriptApp.newTrigger('procesarPublicaciones').timeBased().after(45 * 1000).create();
   return { ok: true, contenedor: contenedor };
@@ -821,6 +812,92 @@ function conectarInstagram(tokenCorto) {
   Logger.log('Instagram conectado: @' + pag.instagram_business_account.username + ' (página "' + pag.name + '")');
 }
 
+/** Contenedor de video en Instagram: subida directa (resumable) y, si falla, descarga desde Drive. */
+function contenedorVideo_(fileId, base) {
+  const ig = PROPS.getProperty('IG_USER_ID'), token = PROPS.getProperty('IG_TOKEN');
+  try {
+    const c = graph_('POST', '/' + ig + '/media', Object.assign({ upload_type: 'resumable' }, base));
+    const bytes = DriveApp.getFileById(fileId).getBlob().getBytes();
+    const r = UrlFetchApp.fetch(c.uri, {
+      method: 'post', contentType: 'application/octet-stream', payload: bytes, muteHttpExceptions: true,
+      headers: { Authorization: 'OAuth ' + token, offset: '0', file_size: String(bytes.length) },
+    });
+    const d = JSON.parse(r.getContentText() || '{}');
+    if (r.getResponseCode() !== 200 || !d.success) throw new Error('subida: ' + r.getContentText().slice(0, 200));
+    return c.id;
+  } catch (e1) {
+    const url = 'https://drive.google.com/uc?export=download&id=' + fileId;
+    return graph_('POST', '/' + ig + '/media', Object.assign({ video_url: url }, base)).id;
+  }
+}
+
+/** Instagram solo acepta JPEG: cualquier otra imagen (PNG, HEIC, WebP) se convierte con la
+ *  miniatura grande que Drive genera de cada archivo. */
+function aJpeg_(archivo) {
+  if (archivo.getMimeType() === 'image/jpeg') return archivo;
+  const r = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + archivo.getId() + '?fields=thumbnailLink',
+                              { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+  const enlace = (JSON.parse(r.getContentText() || '{}').thumbnailLink || '').replace(/=s\d+$/, '=s1920');
+  if (!enlace) throw new Error('No pude convertir la imagen a JPEG; súbela como JPG');
+  const jpg = UrlFetchApp.fetch(enlace, { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } }).getBlob()
+    .setName(archivo.getName().replace(/\.[^.]+$/, '') + '.jpg').setContentType('image/jpeg');
+  const nuevo = subcarpeta_('manual').createFile(jpg);
+  nuevo.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  archivo.setTrashed(true);
+  return nuevo;
+}
+
+/**
+ * "Publicar ahora": foto o video del teléfono, sin editor.
+ * b = { nombre, mime, base64, tipo: 'post' | 'reel' | 'historia', caption }
+ * Foto + post → IMAGE; video + post/reel → REELS; historia → STORIES (sin texto).
+ */
+function publicarManual_(b) {
+  if (!PROPS.getProperty('IG_TOKEN')) throw new Error('Instagram no está conectado todavía.');
+  if (!b.base64 || b.base64.length < 1000) throw new Error('El archivo está vacío');
+  const tipo = String(b.tipo || '');
+  if (!['post', 'reel', 'historia'].includes(tipo)) throw new Error('Tipo inválido');
+  const mime = String(b.mime || '');
+  const esImagen = mime.startsWith('image/'), esVideo = mime.startsWith('video/');
+  if (!esImagen && !esVideo) throw new Error('Solo fotos o videos');
+  if (esImagen && tipo === 'reel') throw new Error('Un Reel necesita video; una foto va como post');
+  asegurarColumnas_();
+
+  const id = Utilities.formatDate(new Date(), TZ, 'yyyyMMdd-HHmmss') + '-' + Utilities.getUuid().slice(0, 4);
+  const nombre = String(b.nombre || (esImagen ? 'foto.jpg' : 'video.mp4')).replace(/[^\w.\-]+/g, '_');
+  let archivo = subcarpeta_('manual').createFile(Utilities.newBlob(Utilities.base64Decode(b.base64), mime, id + '-' + nombre));
+  archivo.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  if (esImagen) archivo = aJpeg_(archivo);
+
+  const caption = String(b.caption || '').slice(0, 2200);
+  const titulo = (caption.split('\n')[0] || nombre).slice(0, 60) || 'Publicación manual';
+  const token = PROPS.getProperty('IG_TOKEN'), ig = PROPS.getProperty('IG_USER_ID');
+  const urlDrive = 'https://drive.google.com/uc?export=download&id=' + archivo.getId();
+  const proyecto = {
+    id: id, creado: ahora_(), idea_id: '', titulo: titulo, estilo: 'propio', guion: '', archivo_id: '', mime: mime,
+    nombre_archivo: nombre, duracion: '', texto: '', error: '', video_id: archivo.getId(), caption: caption,
+    visuales: '', gancho: '', ig_container: '', ig_media_id: '', permalink: '', publicado_en: '', narrar: '', voz: '',
+    origen: 'manual', intentos: '0', historia: '', ig_historia_container: '', ig_historia_id: '',
+    media_tipo: esImagen ? 'imagen' : 'video',
+  };
+
+  if (tipo === 'historia') {
+    const base = { media_type: 'STORIES', access_token: token };
+    proyecto.ig_historia_container = esImagen
+      ? graph_('POST', '/' + ig + '/media', Object.assign({ image_url: urlDrive }, base)).id
+      : contenedorVideo_(archivo.getId(), base);
+    proyecto.estado = 'solo_historia'; proyecto.historia = 'publicando';
+  } else {
+    proyecto.ig_container = esImagen
+      ? graph_('POST', '/' + ig + '/media', { image_url: urlDrive, caption: caption, access_token: token }).id
+      : contenedorVideo_(archivo.getId(), { media_type: 'REELS', caption: caption, share_to_feed: 'true', access_token: token });
+    proyecto.estado = 'publicando';
+  }
+  agregar_('proyectos', proyecto);
+  ScriptApp.newTrigger('procesarPublicaciones').timeBased().after(30 * 1000).create();
+  return { ok: true, id: id };
+}
+
 function pedirPublicacion_(id) {
   const pr = fila_('proyectos', id);
   if (!pr) throw new Error('Grabación no encontrada');
@@ -831,23 +908,7 @@ function pedirPublicacion_(id) {
 
   const ig = PROPS.getProperty('IG_USER_ID'), token = PROPS.getProperty('IG_TOKEN');
   const base = { media_type: 'REELS', caption: pr.caption || '', share_to_feed: 'true', access_token: token };
-  let contenedor;
-  try {
-    // 1) Subida directa del archivo (no depende de que Drive sirva el video públicamente)
-    const c = graph_('POST', '/' + ig + '/media', Object.assign({ upload_type: 'resumable' }, base));
-    const bytes = DriveApp.getFileById(pr.video_id).getBlob().getBytes();
-    const r = UrlFetchApp.fetch(c.uri, {
-      method: 'post', contentType: 'application/octet-stream', payload: bytes, muteHttpExceptions: true,
-      headers: { Authorization: 'OAuth ' + token, offset: '0', file_size: String(bytes.length) },
-    });
-    const d = JSON.parse(r.getContentText() || '{}');
-    if (r.getResponseCode() !== 200 || !d.success) throw new Error('subida: ' + r.getContentText().slice(0, 200));
-    contenedor = c.id;
-  } catch (e1) {
-    // 2) Respaldo: que Meta descargue el video desde Drive
-    const url = 'https://drive.google.com/uc?export=download&id=' + pr.video_id;
-    contenedor = graph_('POST', '/' + ig + '/media', Object.assign({ video_url: url }, base)).id;
-  }
+  const contenedor = contenedorVideo_(pr.video_id, base);
 
   actualizar_('proyectos', id, { estado: 'publicando', ig_container: contenedor, error: '' });
   ScriptApp.newTrigger('procesarPublicaciones').timeBased().after(45 * 1000).create();
@@ -873,16 +934,16 @@ function procesarPublicaciones() {
           let permalink = '';
           try { permalink = graph_('GET', '/' + pub.id, { fields: 'permalink', access_token: token }).permalink || ''; } catch (_) {}
           actualizar_('proyectos', pr.id, { estado: 'publicado', ig_media_id: pub.id, permalink: permalink, publicado_en: ahora_(), error: '' });
-          registrar_('reel', 'post', 'publicado', permalink || pub.id, pr.titulo);
+          registrar_(pr.origen === 'manual' ? 'manual' : 'reel', 'post', 'publicado', permalink || pub.id, pr.titulo);
         } else if (st.status_code === 'ERROR' || st.status_code === 'EXPIRED') {
           actualizar_('proyectos', pr.id, { estado: 'error_publicar', error: 'Meta rechazó el video: ' + (st.status || st.status_code) });
-          registrar_('reel', 'post', 'falló', pr.id, 'Meta rechazó el video: ' + (st.status || st.status_code));
+          registrar_(pr.origen === 'manual' ? 'manual' : 'reel', 'post', 'falló', pr.id, 'Meta rechazó el archivo: ' + (st.status || st.status_code));
         } else {
           quedan = true; // IN_PROGRESS
         }
       } catch (err) {
         actualizar_('proyectos', pr.id, { estado: 'error_publicar', error: String(err.message || err).slice(0, 300) });
-        registrar_('reel', 'post', 'falló', pr.id, String(err.message || err).slice(0, 200));
+        registrar_(pr.origen === 'manual' ? 'manual' : 'reel', 'post', 'falló', pr.id, String(err.message || err).slice(0, 200));
       }
     }
     // Historias (mismo video, contenedor STORIES)
@@ -893,16 +954,16 @@ function procesarPublicaciones() {
         if (st.status_code === 'FINISHED') {
           const pub = graph_('POST', '/' + ig + '/media_publish', { creation_id: pr.ig_historia_container, access_token: token });
           actualizar_('proyectos', pr.id, { historia: 'publicada', ig_historia_id: pub.id });
-          registrar_('reel', 'historia', 'publicado', pub.id, pr.titulo);
+          registrar_(pr.origen === 'manual' ? 'manual' : 'reel', 'historia', 'publicado', pub.id, pr.titulo);
         } else if (st.status_code === 'ERROR' || st.status_code === 'EXPIRED') {
           actualizar_('proyectos', pr.id, { historia: 'error' });
-          registrar_('reel', 'historia', 'falló', pr.id, 'Meta rechazó la historia: ' + (st.status || st.status_code));
+          registrar_(pr.origen === 'manual' ? 'manual' : 'reel', 'historia', 'falló', pr.id, 'Meta rechazó la historia: ' + (st.status || st.status_code));
         } else {
           quedan = true;
         }
       } catch (err) {
         actualizar_('proyectos', pr.id, { historia: 'error' });
-        registrar_('reel', 'historia', 'falló', pr.id, String(err.message || err).slice(0, 200));
+        registrar_(pr.origen === 'manual' ? 'manual' : 'reel', 'historia', 'falló', pr.id, String(err.message || err).slice(0, 200));
       }
     }
     if (quedan) ScriptApp.newTrigger('procesarPublicaciones').timeBased().after(60 * 1000).create();

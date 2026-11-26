@@ -198,6 +198,7 @@
   <nav id="nav">
     <button data-tab="ideas">Ideas <small id="n-ideas"></small></button>
     <button data-tab="grabaciones">Grabaciones <small id="n-grab"></small></button>
+    <button data-tab="publicar">Publicar ahora</button>
     <button data-tab="proyectos">Proyectos automáticos</button>
     <button data-tab="historial">Historial de publicaciones</button>
     <button data-tab="eventos">Eventos de la ciudad</button>
@@ -260,6 +261,26 @@
       <span class="nota">o desde una idea: “Narrar con IA” o “Grabar yo”.</span>
     </div>
     <div id="grabaciones" style="margin-top:22px; border-top:1px solid var(--line);"></div>
+  </section>
+
+  <!-- ===== Publicar ahora (foto o video del teléfono, tal cual) ===== -->
+  <section id="tab-publicar" class="oculto">
+    <p class="nota" style="padding:14px 20px 0">Una foto o video de tu teléfono, sin editor. Sale a @<span id="pub-cuenta">tu cuenta</span> en 1 a 3 minutos y queda en Grabaciones e Historial.</p>
+    <div class="pedido">
+      <label class="primario" style="display:flex;align-items:center;justify-content:center;height:50px;border-radius:10px;background:var(--blue-200);color:var(--blue-700);font-weight:600;cursor:pointer">
+        <span id="pub-etiqueta">Elegir foto o video</span>
+        <input type="file" id="pub-archivo" accept="image/*,video/*" style="position:absolute;width:1px;height:1px;opacity:0">
+      </label>
+      <div id="pub-previa" class="video oculto"></div>
+      <div class="filtros" id="pub-tipos" style="padding-top:4px">
+        <button data-t="post" class="activo">Post</button>
+        <button data-t="reel">Reel</button>
+        <button data-t="historia">Historia (24 h)</button>
+      </div>
+      <textarea class="caption" id="pub-caption" rows="5" placeholder="Texto de la publicación y hashtags… (las historias no llevan texto)"></textarea>
+      <div class="acciones" id="pub-acciones"><button class="primario" id="pub-boton" style="width:100%" onclick="pubPublicar()" disabled>Publicar</button></div>
+      <p class="nota" id="pub-aviso">Fotos: JPG, PNG o HEIC (se convierte sola). Videos: hasta 40 MB, mejor vertical 9:16.</p>
+    </div>
   </section>
 
   <!-- ===== Proyectos automáticos ===== -->
@@ -326,9 +347,9 @@
 const ESTILOS = { stock:"Clips de stock", ia:"Imágenes IA", texto:"Texto animado", propio:"Tu material" };
 const ESTADOS = { transcribiendo:"Transcribiendo…", transcrito:"Transcrito", error:"Error",
   por_editar:"En cola", editando:"Armando video…", listo:"Video listo", error_video:"Falló el video",
-  publicando:"Publicando en Instagram…", publicado:"Publicado", error_publicar:"No se pudo publicar" };
+  publicando:"Publicando en Instagram…", publicado:"Publicado", error_publicar:"No se pudo publicar", solo_historia:"Historia" };
 const EN_PROCESO = ["transcribiendo", "por_editar", "editando", "publicando"];
-const TITULOS = { ideas:["Ideas", ""], grabaciones:["Grabaciones", ""], proyectos:["Proyectos automáticos", "qué hace cada uno"],
+const TITULOS = { ideas:["Ideas", ""], grabaciones:["Grabaciones", ""], publicar:["Publicar ahora", "foto o video, tal cual"], proyectos:["Proyectos automáticos", "qué hace cada uno"],
                   historial:["Historial", "qué se publicó y qué faltó"], eventos:["Eventos", "para el pronóstico"] };
 let IG_USUARIO = "";
 let ideas = [], proyectos = [], historial = [], eventos = [], filtro = "pendiente", sondeo = null, tabActual = "ideas";
@@ -424,7 +445,7 @@ function verTab(t) {
   document.querySelectorAll("main > section").forEach(s => s.classList.toggle("oculto", s.id !== "tab-" + t));
   $("#titulo-seccion").textContent = TITULOS[t][0]; $("#sub-seccion").textContent = TITULOS[t][1];
   try { localStorage.setItem("tab", t); } catch {}
-  ({ ideas: cargar, grabaciones: cargarProyectos, proyectos: cargarVistaProyectos, historial: cargarHistorial, eventos: cargarEventos })[t]();
+  ({ ideas: cargar, grabaciones: cargarProyectos, publicar: prepararPublicar, proyectos: cargarVistaProyectos, historial: cargarHistorial, eventos: cargarEventos })[t]();
 }
 
 // ---------- ideas ----------
@@ -617,7 +638,9 @@ async function cargarProyectos() {
       ${p.estado === "por_editar" ? `<p class="nota">En cola: el editor en la nube lo toma en segundos.</p>` : ""}
       ${p.estado === "editando" ? `<p class="nota">Armando el video. Tarda unos 3 minutos.</p>` : ""}
       ${["error", "error_video"].includes(p.estado) ? `<p class="nota estado-error">${esc(p.error)}</p>` : ""}
-      ${["listo", "publicando", "publicado", "error_publicar"].includes(p.estado) && p.video_id ? `
+      ${p.media_tipo === "imagen" && p.video_id ? `
+        <div class="video" style="aspect-ratio:4/5"><img src="https://drive.google.com/thumbnail?id=${esc(p.video_id)}&sz=w800" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></div>` : ""}
+      ${["listo", "publicando", "publicado", "error_publicar", "solo_historia"].includes(p.estado) && p.video_id && p.media_tipo !== "imagen" ? `
         <div class="video"><video controls playsinline preload="metadata" src="https://drive.google.com/uc?export=download&id=${esc(p.video_id)}"
              onerror="this.outerHTML='<iframe src=&quot;https://drive.google.com/file/d/${esc(p.video_id)}/preview&quot; allow=&quot;autoplay; fullscreen&quot; allowfullscreen></iframe>'"></video></div>
         <p class="nota" style="text-align:center"><a href="https://drive.google.com/file/d/${esc(p.video_id)}/view" target="_blank" rel="noopener">Ver en grande ↗</a></p>` : ""}
@@ -687,6 +710,58 @@ function borrarProyecto(id, btn) {
   });
 }
 
+// ---------- publicar ahora ----------
+let pubArchivo = null, pubTipo = "post";
+function prepararPublicar() {
+  $("#pub-cuenta").textContent = IG_USUARIO || "tu cuenta";
+  if (!IG_USUARIO) api("ping").then(p => { IG_USUARIO = p.instagram || ""; $("#pub-cuenta").textContent = IG_USUARIO || "tu cuenta"; }).catch(() => {});
+}
+function pubElegirTipo(t) {
+  pubTipo = t;
+  document.querySelectorAll("#pub-tipos button").forEach(x => x.classList.toggle("activo", x.dataset.t === t));
+  $("#pub-caption").classList.toggle("oculto", t === "historia");
+  $("#pub-boton").textContent = { post:"Publicar como post", reel:"Publicar como Reel", historia:"Subir como historia" }[t];
+}
+document.querySelectorAll("#pub-tipos button").forEach(b => b.onclick = () => {
+  if (b.dataset.t === "reel" && pubArchivo && pubArchivo.type.startsWith("image/")) { toast("Un Reel necesita video; una foto va como post.", true); return; }
+  pubElegirTipo(b.dataset.t);
+});
+$("#pub-archivo").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  if (f.size > 40 * 1024 * 1024) { $("#pub-aviso").textContent = "Pasa de 40 MB. Recórtalo o bájale la calidad en el teléfono."; e.target.value = ""; return; }
+  if (!f.type.startsWith("image/") && !f.type.startsWith("video/")) { $("#pub-aviso").textContent = "Solo fotos o videos."; e.target.value = ""; return; }
+  pubArchivo = f;
+  $("#pub-etiqueta").textContent = `${f.name} · ${(f.size / 1048576).toFixed(1)} MB · cambiar`;
+  const previa = $("#pub-previa"); previa.classList.remove("oculto");
+  const url = URL.createObjectURL(f);
+  previa.innerHTML = f.type.startsWith("image/")
+    ? `<img src="${url}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000">`
+    : `<video src="${url}" controls playsinline muted></video>`;
+  if (f.type.startsWith("image/") && pubTipo === "reel") pubElegirTipo("post");
+  $("#pub-boton").disabled = false;
+  $("#pub-aviso").textContent = "";
+};
+function pubPublicar() {
+  if (!pubArchivo) return;
+  if (!IG_USUARIO) { toast("Instagram todavía no está conectado.", true); return; }
+  const que = { post:"como post", reel:"como Reel", historia:"como historia (dura 24 h)" }[pubTipo];
+  confirmarEn($("#pub-boton"), `¿Publicar “${pubArchivo.name}” ${que} en @${IG_USUARIO}? Sale de inmediato.`, "Sí, publicar", async () => {
+    $("#pub-aviso").textContent = "Subiendo… no cierres la app.";
+    try {
+      await api("publicar_manual", { nombre: pubArchivo.name, mime: pubArchivo.type, tipo: pubTipo,
+                                     caption: pubTipo === "historia" ? "" : $("#pub-caption").value, base64: await aBase64(pubArchivo) });
+      toast("Enviado a Instagram; tarda 1 a 3 minutos.");
+      pubArchivo = null; $("#pub-archivo").value = ""; $("#pub-caption").value = ""; $("#pub-previa").classList.add("oculto"); $("#pub-previa").innerHTML = "";
+      $("#pub-etiqueta").textContent = "Elegir foto o video";
+      $("#pub-acciones").innerHTML = `<button class="primario" id="pub-boton" style="width:100%" onclick="pubPublicar()" disabled>Publicar</button>`; pubElegirTipo("post");
+      verTab("grabaciones");
+    } catch (e) {
+      $("#pub-aviso").textContent = e.message;
+      $("#pub-acciones").innerHTML = `<button class="primario" id="pub-boton" style="width:100%" onclick="pubPublicar()">Reintentar</button>`;
+    }
+  });
+}
+
 // ---------- proyectos automáticos ----------
 async function cargarVistaProyectos() {
   try {
@@ -728,7 +803,7 @@ async function cargarHistorial() {
   const dias = Object.keys(porDia).sort().reverse();
   const icono = r => r.resultado === "publicado" ? "✓" : r.resultado === "falló" ? "✕" : r.resultado === "lanzado" ? "…" : "·";
   const clase = r => r.resultado === "publicado" ? "ok" : r.resultado === "falló" ? "mal" : "espera";
-  const ETQ = { pronostico:"Pronóstico", reel:"Reel" };
+  const ETQ = { pronostico:"Pronóstico", reel:"Reel", manual:"Manual" };
   $("#historial-lista").innerHTML = dias.map(d => `
     <div class="dia"><h4>${esc(d)} <small>${porDia[d].filter(r => r.resultado === "publicado").length} publicadas</small></h4>
       ${porDia[d].slice().reverse().map(r => `<div class="linea"><span class="${clase(r)}">${icono(r)}</span><span>${esc(ETQ[r.proyecto] || r.proyecto)} · ${esc(r.tipo)} · <span class="${clase(r)}">${esc(r.resultado)}</span></span><span class="hora">${esc(r.hora)}</span>${r.motivo ? `<span class="motivo">${esc(r.motivo)}</span>` : ""}</div>`).join("")}
