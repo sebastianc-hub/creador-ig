@@ -205,6 +205,13 @@ function doPost(e) {
         return json_(subirAudio_(b));
       case 'narrar_idea': // sin grabación: la voz la genera la IA en el editor
         return json_(narrarIdea_(b));
+      case 'retranscribir': { // una grabación atorada en "transcribiendo" vuelve a intentarlo
+        const pr = fila_('proyectos', b.id);
+        if (!pr || !pr.archivo_id) return json_({ error: 'Grabación no encontrada' });
+        actualizar_('proyectos', b.id, { estado: 'transcribiendo', error: '' });
+        ScriptApp.newTrigger('procesarPendientes').timeBased().after(1000).create();
+        return json_({ ok: true });
+      }
       case 'estado_proyecto': { // teléfono: "Armar video" / "Rehacer"; PC: editando / error_video
         const permitidos = ['por_editar', 'editando', 'error_video', 'transcrito', 'listo'];
         if (!permitidos.includes(b.estado)) return json_({ error: 'Estado inválido' });
