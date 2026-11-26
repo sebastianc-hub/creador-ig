@@ -23,8 +23,10 @@ const COLUMNAS = {
   proyectos: ['id', 'creado', 'estado', 'idea_id', 'titulo', 'estilo', 'guion', 'archivo_id', 'mime', 'nombre_archivo', 'duracion', 'texto', 'error',
               'video_id', 'caption', 'visuales', 'gancho',
               'ig_container', 'ig_media_id', 'permalink', 'publicado_en',
-              'narrar', 'voz'],
+              'narrar', 'voz',
+              'origen', 'intentos', 'historia', 'ig_historia_container', 'ig_historia_id'],
 };
+// origen: 'diario' cuando lo creó la rutina del Reel diario. historia: '' | publicando | publicada | error.
 
 // Estados de un proyecto:
 //   transcribiendo → transcrito → por_editar → editando → listo → publicando → publicado
@@ -261,6 +263,8 @@ function doPost(e) {
       }
       case 'publicar':
         return json_(pedirPublicacion_(b.id));
+      case 'publicar_historia': // el mismo video, como historia (solo si ya está publicado como post)
+        return json_(pedirHistoria_(b.id));
       case 'borrar_proyecto': {
         const pr = fila_('proyectos', b.id);
         if (!pr) return json_({ error: 'Grabación no encontrada' });
@@ -397,6 +401,7 @@ function narrarIdea_(b) {
     visuales: idea.visuales || '', gancho: idea.gancho || '',
     archivo_id: '', mime: '', nombre_archivo: '', duracion: '', texto: idea.guion, error: '',
     narrar: 'si', voz: String(b.voz || ''),
+    origen: String(b.origen || ''), intentos: '0', historia: '', ig_historia_container: '', ig_historia_id: '',
   };
   agregar_('proyectos', proyecto);
   actualizar_('ideas', idea.id, { estado: 'usada' });
@@ -498,13 +503,17 @@ const COLUMNAS_PUBLICACIONES = ['fecha', 'hora', 'proyecto', 'tipo', 'resultado'
 /** Se corre UNA vez desde el editor (y cada vez que cambien las horas): crea los disparadores. */
 function instalarRutinas() {
   asegurarHojaPublicaciones_();
-  const mias = ['despertarPronostico', 'reintentarPronostico', 'verificarPronostico'];
+  const mias = ['despertarPronostico', 'reintentarPronostico', 'verificarPronostico',
+                'reelDiario', 'verificarReel', 'avisarSinAprobadas'];
   for (const t of ScriptApp.getProjectTriggers()) {
     if (mias.includes(t.getHandlerFunction())) ScriptApp.deleteTrigger(t);
   }
   ScriptApp.newTrigger('despertarPronostico').timeBased().everyDays(1).atHour(5).nearMinute(45).inTimezone(TZ).create();
   ScriptApp.newTrigger('reintentarPronostico').timeBased().everyDays(1).atHour(7).nearMinute(0).inTimezone(TZ).create();
-  Logger.log('Rutinas instaladas: pronóstico 5:45 (reintento 7:00), hora de ' + TZ + '. Avisos a ' + correoAvisos_());
+  ScriptApp.newTrigger('reelDiario').timeBased().everyDays(1).atHour(13).nearMinute(0).inTimezone(TZ).create();
+  ScriptApp.newTrigger('avisarSinAprobadas').timeBased().everyDays(1).atHour(20).nearMinute(0).inTimezone(TZ).create();
+  Logger.log('Rutinas instaladas (hora de ' + TZ + '): pronóstico 5:45 (reintento 7:00), Reel diario 13:00, ' +
+             'aviso 20:00 si no hay ideas aprobadas. Avisos a ' + correoAvisos_());
 }
 
 function despertarPronostico() { lanzarPronostico_('5:45'); }
@@ -587,6 +596,145 @@ function asegurarHojaPublicaciones_() {
     h.setFrozenRows(1);
   }
   return h;
+}
+
+// ============================================================
+// Reel diario (13:00): idea aprobada más antigua → voz IA → video → post + historia
+// ============================================================
+
+const REEL_PLAZO_MIN = 240; // si en 4 h el video no se armó, se anota como fallo (el proyecto sigue en cola)
+
+function proyectoDiarioDeHoy_() {
+  const hoy = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  return tabla_('proyectos').find(p => p.origen === 'diario' && String(p.creado).slice(0, 10) === hoy) || null;
+}
+
+/** Disparador diario. Idempotente: si hoy ya hay un proyecto 'diario', no crea otro. */
+function reelDiario() {
+  asegurarColumnas_();
+  if (proyectoDiarioDeHoy_()) return;
+  const aprobadas = tabla_('ideas').filter(i => i.estado === 'aprobada')
+    .sort((a, b) => String(a.creada).localeCompare(String(b.creada)));
+  if (!aprobadas.length) {
+    registrar_('reel', 'post', 'falló', '', 'no había ideas aprobadas');
+    registrar_('reel', 'historia', 'falló', '', 'no había ideas aprobadas');
+    avisar_('[Creador IG] Hoy no sale Reel: no hay ideas aprobadas',
+            'La rutina de las 13:00 no encontró ideas aprobadas.\nAbre la app → Ideas → "Aprobar para el Reel diario".');
+    return;
+  }
+  try {
+    const pr = narrarIdea_({ idea_id: aprobadas[0].id, origen: 'diario' });
+    registrar_('reel', 'post', 'lanzado', pr.id, 'idea: ' + aprobadas[0].titulo);
+    ScriptApp.newTrigger('verificarReel').timeBased().after(6 * 60 * 1000).create();
+  } catch (err) {
+    registrar_('reel', 'post', 'falló', '', 'no se pudo lanzar: ' + err.message);
+    registrar_('reel', 'historia', 'falló', '', 'no se pudo lanzar: ' + err.message);
+    avisar_('[Creador IG] No se pudo lanzar el Reel diario', err.message);
+  }
+}
+
+/** Disparador de un solo uso que se reprograma: sigue el proyecto del día hasta publicar post e historia. */
+function verificarReel() {
+  for (const t of ScriptApp.getProjectTriggers()) {
+    if (t.getHandlerFunction() === 'verificarReel') ScriptApp.deleteTrigger(t);
+  }
+  const pr = proyectoDiarioDeHoy_();
+  if (!pr) return;
+  const creado = Utilities.parseDate(String(pr.creado).replace(' ', 'T').slice(0, 19), TZ, "yyyy-MM-dd'T'HH:mm:ss");
+  const minutos = (Date.now() - creado.getTime()) / 60000;
+  const otraVez = min => ScriptApp.newTrigger('verificarReel').timeBased().after(min * 60 * 1000).create();
+  const intentos = Number(pr.intentos) || 0;
+
+  switch (pr.estado) {
+    case 'por_editar': case 'editando':
+      if (minutos > REEL_PLAZO_MIN) {
+        registrar_('reel', 'post', 'falló', pr.id, 'el video no se armó en ' + REEL_PLAZO_MIN + ' min (sigue en cola; puedes publicarlo a mano)');
+        registrar_('reel', 'historia', 'falló', pr.id, 'sin video');
+        avisar_('[Creador IG] El Reel de hoy no se armó a tiempo',
+                'Proyecto ' + pr.id + ' (' + pr.titulo + ') sigue en "' + pr.estado + '". ' +
+                'Causa típica: cuota diaria de voz de Gemini agotada (429). Cuando termine, publícalo desde la app.');
+        return;
+      }
+      otraVez(5); return;
+    case 'error_video':
+      if (intentos < 1) { // un reintento automático
+        actualizar_('proyectos', pr.id, { estado: 'por_editar', error: '', intentos: String(intentos + 1) });
+        avisarEditorNube_(); otraVez(8); return;
+      }
+      registrar_('reel', 'post', 'falló', pr.id, 'el video falló dos veces: ' + String(pr.error).slice(0, 150));
+      registrar_('reel', 'historia', 'falló', pr.id, 'sin video');
+      avisar_('[Creador IG] El Reel de hoy falló al armarse', 'Proyecto ' + pr.id + '\n' + pr.error);
+      return;
+    case 'listo':
+      try { pedirPublicacion_(pr.id); } catch (err) {
+        registrar_('reel', 'post', 'falló', pr.id, 'no se pudo enviar a Instagram: ' + err.message);
+        registrar_('reel', 'historia', 'falló', pr.id, 'sin post');
+        avisar_('[Creador IG] No se pudo publicar el Reel de hoy', err.message);
+        return;
+      }
+      otraVez(4); return;
+    case 'publicando':
+      otraVez(3); return;
+    case 'error_publicar':
+      if (intentos < 2) {
+        actualizar_('proyectos', pr.id, { intentos: String(intentos + 1) });
+        try { pedirPublicacion_(pr.id); otraVez(4); return; } catch (_) {}
+      }
+      // procesarPublicaciones ya dejó la línea 'falló' del post; aquí solo la de la historia y el aviso.
+      registrar_('reel', 'historia', 'falló', pr.id, 'sin post');
+      avisar_('[Creador IG] Instagram rechazó el Reel de hoy', 'Proyecto ' + pr.id + '\n' + pr.error);
+      return;
+    case 'publicado':
+      if (pr.historia === 'publicada' || pr.historia === 'error') return;
+      if (!pr.historia) {
+        try { pedirHistoria_(pr.id); } catch (err) {
+          actualizar_('proyectos', pr.id, { historia: 'error' });
+          registrar_('reel', 'historia', 'falló', pr.id, 'no se pudo enviar: ' + err.message);
+          return;
+        }
+      }
+      otraVez(3); return;
+    default: return;
+  }
+}
+
+/** 20:00: si no hay ideas aprobadas para mañana, un solo correo. */
+function avisarSinAprobadas() {
+  const n = tabla_('ideas').filter(i => i.estado === 'aprobada').length;
+  if (n > 0) return;
+  avisar_('[Creador IG] Mañana no habrá Reel: aprueba una idea',
+          'La cola de ideas aprobadas está vacía. Abre la app → Ideas → "Aprobar para el Reel diario" (o "Dame ideas" y aprueba una).');
+}
+
+/** Crea el contenedor de historia (STORIES) con el mismo video. No admite caption. */
+function pedirHistoria_(id) {
+  const pr = fila_('proyectos', id);
+  if (!pr) throw new Error('Grabación no encontrada');
+  if (!PROPS.getProperty('IG_TOKEN')) throw new Error('Instagram no está conectado todavía.');
+  if (!pr.video_id) throw new Error('Este proyecto no tiene video');
+  if (pr.estado !== 'publicado') throw new Error('Primero publícalo como post');
+  if (pr.historia === 'publicando' || pr.historia === 'publicada') throw new Error('La historia ya está ' + pr.historia);
+  asegurarColumnas_();
+  const ig = PROPS.getProperty('IG_USER_ID'), token = PROPS.getProperty('IG_TOKEN');
+  const base = { media_type: 'STORIES', access_token: token };
+  let contenedor;
+  try {
+    const c = graph_('POST', '/' + ig + '/media', Object.assign({ upload_type: 'resumable' }, base));
+    const bytes = DriveApp.getFileById(pr.video_id).getBlob().getBytes();
+    const r = UrlFetchApp.fetch(c.uri, {
+      method: 'post', contentType: 'application/octet-stream', payload: bytes, muteHttpExceptions: true,
+      headers: { Authorization: 'OAuth ' + token, offset: '0', file_size: String(bytes.length) },
+    });
+    const d = JSON.parse(r.getContentText() || '{}');
+    if (r.getResponseCode() !== 200 || !d.success) throw new Error('subida: ' + r.getContentText().slice(0, 200));
+    contenedor = c.id;
+  } catch (e1) {
+    const url = 'https://drive.google.com/uc?export=download&id=' + pr.video_id;
+    contenedor = graph_('POST', '/' + ig + '/media', Object.assign({ video_url: url }, base)).id;
+  }
+  actualizar_('proyectos', id, { historia: 'publicando', ig_historia_container: contenedor });
+  ScriptApp.newTrigger('procesarPublicaciones').timeBased().after(45 * 1000).create();
+  return { ok: true, contenedor: contenedor };
 }
 
 /** Una fila por intento de publicación. Si un día no hay fila, ese día no se intentó. */
@@ -725,13 +873,36 @@ function procesarPublicaciones() {
           let permalink = '';
           try { permalink = graph_('GET', '/' + pub.id, { fields: 'permalink', access_token: token }).permalink || ''; } catch (_) {}
           actualizar_('proyectos', pr.id, { estado: 'publicado', ig_media_id: pub.id, permalink: permalink, publicado_en: ahora_(), error: '' });
+          registrar_('reel', 'post', 'publicado', permalink || pub.id, pr.titulo);
         } else if (st.status_code === 'ERROR' || st.status_code === 'EXPIRED') {
           actualizar_('proyectos', pr.id, { estado: 'error_publicar', error: 'Meta rechazó el video: ' + (st.status || st.status_code) });
+          registrar_('reel', 'post', 'falló', pr.id, 'Meta rechazó el video: ' + (st.status || st.status_code));
         } else {
           quedan = true; // IN_PROGRESS
         }
       } catch (err) {
         actualizar_('proyectos', pr.id, { estado: 'error_publicar', error: String(err.message || err).slice(0, 300) });
+        registrar_('reel', 'post', 'falló', pr.id, String(err.message || err).slice(0, 200));
+      }
+    }
+    // Historias (mismo video, contenedor STORIES)
+    for (const pr of tabla_('proyectos')) {
+      if (pr.historia !== 'publicando' || !pr.ig_historia_container) continue;
+      try {
+        const st = graph_('GET', '/' + pr.ig_historia_container, { fields: 'status_code,status', access_token: token });
+        if (st.status_code === 'FINISHED') {
+          const pub = graph_('POST', '/' + ig + '/media_publish', { creation_id: pr.ig_historia_container, access_token: token });
+          actualizar_('proyectos', pr.id, { historia: 'publicada', ig_historia_id: pub.id });
+          registrar_('reel', 'historia', 'publicado', pub.id, pr.titulo);
+        } else if (st.status_code === 'ERROR' || st.status_code === 'EXPIRED') {
+          actualizar_('proyectos', pr.id, { historia: 'error' });
+          registrar_('reel', 'historia', 'falló', pr.id, 'Meta rechazó la historia: ' + (st.status || st.status_code));
+        } else {
+          quedan = true;
+        }
+      } catch (err) {
+        actualizar_('proyectos', pr.id, { historia: 'error' });
+        registrar_('reel', 'historia', 'falló', pr.id, String(err.message || err).slice(0, 200));
       }
     }
     if (quedan) ScriptApp.newTrigger('procesarPublicaciones').timeBased().after(60 * 1000).create();

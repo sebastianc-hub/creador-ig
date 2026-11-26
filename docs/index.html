@@ -608,6 +608,8 @@ async function cargarProyectos() {
         ${p.duracion ? `<span>${mmss(+p.duracion)}</span>` : ""}
         ${p.estilo ? `<span class="chip">${esc(ESTILOS[p.estilo] || p.estilo)}</span>` : ""}
         ${String(p.narrar).toLowerCase() === "si" ? `<span class="chip">Voz IA</span>` : ""}
+        ${p.origen === "diario" ? `<span class="chip">Reel diario</span>` : ""}
+        ${p.historia === "publicada" ? `<span class="ok">Historia publicada</span>` : p.historia === "publicando" ? `<span class="espera">Historia en camino…</span>` : p.historia === "error" ? `<span class="mal">Historia falló</span>` : ""}
         <span class="fecha">${esc(String(p.creado).replace("T", " ").slice(0, 16))}</span>
       </div>
       <h3 style="font-size:20px; font-weight:400">${esc(p.titulo)}</h3>
@@ -631,13 +633,14 @@ async function cargarProyectos() {
           <a class="secundario" style="display:inline-flex;align-items:center;text-decoration:none" href="https://drive.google.com/uc?export=download&id=${esc(p.video_id)}" target="_blank" rel="noopener">Descargar</a>
           <button class="sutil" onclick="estadoProyecto('${p.id}','por_editar')">Rehacer</button>` : ""}
         ${p.estado === "error_video" ? `<button class="secundario" onclick="estadoProyecto('${p.id}','por_editar')">Reintentar</button>` : ""}
+        ${p.estado === "publicado" && (!p.historia || p.historia === "error") ? `<button class="secundario" onclick="publicarHistoria('${p.id}', this)">${p.historia === "error" ? "Reintentar historia" : "Publicar como historia"}</button>` : ""}
         ${p.archivo_id && !EN_PROCESO.includes(p.estado) && p.estado !== "listo" ? `<button class="secundario" onclick="escuchar('${p.id}', this)">Escuchar</button>` : ""}
         ${!EN_PROCESO.includes(p.estado) && p.estado !== "publicado" ? `<button class="sutil empuja peligro" onclick="borrarProyecto('${p.id}', this)">Borrar</button>` : ""}
       </div>
     </article>`).join("") : `<p class="vacio">Aún no hay grabaciones.<br>Desde Ideas: “Narrar con IA ahora” o “Grabar yo”.</p>`;
 
   clearTimeout(sondeo);
-  if (tabActual === "grabaciones" && proyectos.some(p => EN_PROCESO.includes(p.estado))) sondeo = setTimeout(cargarProyectos, 8000);
+  if (tabActual === "grabaciones" && proyectos.some(p => EN_PROCESO.includes(p.estado) || p.historia === "publicando")) sondeo = setTimeout(cargarProyectos, 8000);
 }
 
 async function estadoProyecto(id, estado) {
@@ -656,6 +659,14 @@ async function publicar(id, btn) {
   if (cap) await guardarCaption(id, cap);
   confirmarEn(btn, `¿Publicar este Reel en @${IG_USUARIO}? Sale de inmediato.`, "Sí, publicar", async () => {
     try { await api("publicar", { id }); toast("Enviado a Instagram; tarda 1 a 3 minutos."); } catch (e) { toast(e.message, true); }
+    cargarProyectos();
+  });
+}
+
+function publicarHistoria(id, btn) {
+  if (!IG_USUARIO) { toast("Instagram todavía no está conectado.", true); return; }
+  confirmarEn(btn, `¿Subir este video como historia en @${IG_USUARIO}? Dura 24 horas.`, "Sí, subir historia", async () => {
+    try { await api("publicar_historia", { id }); toast("Historia enviada; tarda 1 a 3 minutos."); } catch (e) { toast(e.message, true); }
     cargarProyectos();
   });
 }
