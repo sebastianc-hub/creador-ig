@@ -10,7 +10,6 @@
 <link rel="apple-touch-icon" href="icono-180.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icono-512.png">
 <title>Creador IG · MÖÖnna</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 76 60'%3E%3Cpath d='M 38 15.7 A 15 15 0 0 1 38 44.3 A 15 15 0 0 1 38 15.7 Z' fill='%23AFCFEE'/%3E%3Ccircle cx='28' cy='30' r='15' fill='none' stroke='%2347709F' stroke-width='2.6'/%3E%3Ccircle cx='48' cy='30' r='15' fill='none' stroke='%2347709F' stroke-width='2.6'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -21,9 +20,8 @@
     --primario:#2C4460; --primario-texto:#FFFFFF; --secundario:#47709F;
     --rec:#E05A5A; --rec-suave:#F08A8A; --ok:#2E8B5A; --espera:#C98A1A; --error:#C84B4B;
     --seg-bg:#E6F0FB; --seg-activo:#FFFFFF; --sombra:0 1px 3px rgba(44,68,96,.1);
+    color-scheme: light; /* siempre tema claro (decisión de marca) */
   }
-  /* La app va siempre en tema claro (decisión de marca); el modo oscuro del teléfono no la cambia. */
-  :root { color-scheme: light; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html { -webkit-text-size-adjust:100%; }
   body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 Manrope, system-ui, sans-serif; padding-bottom:env(safe-area-inset-bottom); }
@@ -34,33 +32,60 @@
   .marca .lockup { display:flex; flex-direction:column; }
   .marca .nombre { font-weight:300; font-size:18px; color:var(--texto); line-height:1; }
   .marca .app { font-size:9px; color:var(--sutil); letter-spacing:.4em; text-transform:uppercase; font-weight:500; margin-top:3px; white-space:nowrap; }
-  .marca .ajustes { border:0; background:none; color:var(--sutil); font-size:13px; min-height:44px; padding:0 8px; }
-  .marca .ajustes:first-of-type { margin-left:auto; font-size:22px; }
-  .marca .ajustes.girando { animation:giro 1s linear infinite; }
+  .marca .icono { border:0; background:none; color:var(--texto); font-size:22px; min-height:44px; min-width:44px; padding:0; line-height:1; }
+  .marca .icono.girando { animation:giro 1s linear infinite; }
+  .marca .icono.menu { margin-left:auto; font-size:26px; letter-spacing:1px; }
   @keyframes giro { to { transform:rotate(360deg); } }
   h1 { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); margin:0; }
-  nav { display:grid; grid-template-columns:1fr 1fr; background:var(--seg-bg); border-radius:12px; padding:3px; margin-top:18px; }
-  nav button { border:0; border-radius:10px; background:none; padding:11px 0; color:var(--texto); font:inherit; font-size:14px; min-height:44px; }
-  nav button.activo { background:var(--seg-activo); color:var(--ink); font-weight:600; box-shadow:var(--sombra); }
+  .seccion-titulo { display:flex; align-items:baseline; gap:10px; margin:16px 0 0; }
+  .seccion-titulo h2 { margin:0; font-size:26px; font-weight:300; }
+  .seccion-titulo span { color:var(--sutil); font-size:13px; }
   main { max-width:720px; margin:auto; padding:0 0 48px; }
   section > .barra { padding:0 20px; }
 
+  /* Menú lateral */
+  #velo { position:fixed; inset:0; background:rgba(44,68,96,.45); opacity:0; pointer-events:none; transition:opacity .2s; z-index:20; }
+  #menu { position:fixed; top:0; bottom:0; left:0; width:min(82vw, 320px); background:var(--bg); z-index:21; transform:translateX(-102%); transition:transform .22s ease; display:flex; flex-direction:column; padding:calc(18px + env(safe-area-inset-top)) 0 calc(18px + env(safe-area-inset-bottom)); box-shadow:0 0 30px rgba(44,68,96,.25); }
+  body.menu-abierto #velo { opacity:1; pointer-events:auto; }
+  body.menu-abierto #menu { transform:none; }
+  #menu .cab { display:flex; align-items:center; gap:12px; padding:0 22px 18px; border-bottom:1px solid var(--line); }
+  #menu .cab .nombre { font-weight:300; font-size:20px; color:var(--texto); }
+  #menu .cab .app { font-size:9px; color:var(--sutil); letter-spacing:.4em; text-transform:uppercase; }
+  #menu nav { display:flex; flex-direction:column; padding:10px 0; }
+  #menu nav button { border:0; background:none; text-align:left; padding:13px 22px; font-size:17px; color:var(--ink); display:flex; align-items:center; gap:14px; }
+  #menu nav button.activo { background:var(--bg-suave); font-weight:600; color:var(--blue-700); }
+  #menu nav button small { margin-left:auto; color:var(--sutil); font-size:12px; }
+  #menu .pie { margin-top:auto; padding:14px 22px 0; font-size:11px; color:var(--sutil); letter-spacing:.06em; }
+
   /* Controles */
-  input, select, button { font:inherit; color:var(--ink); }
+  input, select, button, textarea { font:inherit; color:var(--ink); }
   button { cursor:pointer; min-height:44px; }
   button:disabled { opacity:.55; cursor:wait; }
   .barra { display:flex; gap:10px; margin:20px 0 0; flex-wrap:wrap; align-items:center; }
   .pedido { display:flex; flex-direction:column; align-items:stretch; gap:10px; margin:20px 20px 0; }
   .campo { width:100%; display:flex; align-items:center; gap:10px; border-bottom:1.5px solid var(--line-fuerte); padding:10px 0; }
-  .campo input[type=text], .campo input[type=url] { flex:1; min-width:0; border:0; background:transparent; font-size:16px; padding:4px 0; outline:none; color:var(--ink); }
+  .campo label { color:var(--sutil); font-size:13px; white-space:nowrap; min-width:72px; }
+  .campo input, .campo select { flex:1; min-width:0; border:0; background:transparent; font-size:16px; padding:4px 0; outline:none; color:var(--ink); }
   .campo input::placeholder { color:var(--sutil); }
-  .campo select { border:0; background:transparent; color:var(--texto); font-weight:600; font-size:15px; padding:4px 0; -webkit-appearance:none; appearance:none; }
+  .campo select { color:var(--ink); font-weight:500; -webkit-appearance:none; appearance:none; }
+  .campo select.corto { flex:0 0 auto; color:var(--texto); font-weight:600; font-size:15px; }
   button.primario { height:50px; padding:0 20px; border:0; border-radius:10px; background:var(--primario); color:var(--primario-texto); font-weight:600; font-size:16px; display:inline-flex; align-items:center; justify-content:center; gap:10px; }
   .pedido button.primario { width:100%; }
   button.secundario { height:46px; padding:0 16px; border:1.5px solid var(--line-fuerte); border-radius:10px; background:var(--bg); color:var(--ink); font-size:15px; }
   button.sutil { height:46px; padding:0 14px; border:0; background:transparent; color:var(--texto); font-size:15px; }
+  button.peligro { color:var(--error); }
   .punto-rec { width:10px; height:10px; border-radius:50%; background:var(--rec-suave); display:inline-block; }
   #aviso { color:var(--texto); font-size:13px; min-height:1.5em; padding:6px 20px 0; }
+
+  /* Aviso flotante (sustituye a alert) */
+  #toast { position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%) translateY(20px); background:var(--blue-900); color:#fff; padding:12px 18px; border-radius:12px; font-size:14px; max-width:min(92vw, 520px); opacity:0; pointer-events:none; transition:all .2s; z-index:30; text-align:center; }
+  #toast.visible { opacity:1; transform:translateX(-50%); }
+  #toast.error { background:var(--error); }
+
+  /* Confirmación dentro de la tarjeta (sustituye a confirm) */
+  .confirmar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:var(--bg-suave); border:1.5px solid var(--line-fuerte); border-radius:12px; padding:10px 12px; width:100%; }
+  .confirmar span { flex:1; font-size:14px; color:var(--ink); min-width:160px; }
+  .confirmar button { min-height:40px; height:40px; }
 
   /* Filtros */
   .filtros { display:flex; gap:18px; padding:14px 20px 0; border-bottom:1px solid var(--line); overflow-x:auto; scrollbar-width:none; }
@@ -83,7 +108,8 @@
   .acciones { display:flex; gap:8px; margin-top:6px; flex-wrap:wrap; align-items:center; }
   .acciones .empuja { margin-left:auto; }
   .usada { opacity:.6; } .descartada { opacity:.4; }
-  .vacio { color:var(--sutil); text-align:center; padding:48px 20px; font-size:15px; }
+  .aprobada .meta::before { content:"✓ aprobada"; color:var(--ok); font-weight:600; }
+  .vacio { color:var(--sutil); text-align:center; padding:48px 20px; font-size:15px; line-height:1.6; }
   .estado-transcribiendo { color:var(--espera); font-weight:600; } .estado-transcrito { color:var(--ok); font-weight:600; } .estado-error { color:var(--error); font-weight:600; }
   .meta .fecha { margin-left:auto; color:var(--sutil); }
   .meta .fecha::before { content:none; }
@@ -94,6 +120,28 @@
   .estado-publicando { color:var(--espera); font-weight:600; } .estado-error_publicar { color:var(--error); font-weight:600; }
   .estado-por_editar, .estado-editando { color:var(--espera); font-weight:600; } .estado-listo, .estado-publicado { color:var(--ok); font-weight:600; } .estado-error_video { color:var(--error); font-weight:600; }
   .oculto { display:none !important; }
+
+  /* Proyectos */
+  .proyecto { margin:16px 20px 0; border:1.5px solid var(--line-fuerte); border-radius:18px; padding:18px 20px; display:flex; flex-direction:column; gap:8px; }
+  .proyecto h3 { margin:0; font-size:22px; font-weight:400; }
+  .proyecto .que { color:var(--texto); font-size:14px; margin:0; line-height:1.5; }
+  .proyecto .dato { display:flex; justify-content:space-between; gap:12px; font-size:14px; border-top:1px solid var(--line); padding-top:8px; }
+  .proyecto .dato span:first-child { color:var(--sutil); }
+  .proyecto .dato b { font-weight:600; }
+  .ok { color:var(--ok); } .mal { color:var(--error); } .espera { color:var(--espera); }
+
+  /* Historial */
+  .dia { padding:14px 20px; border-bottom:1px solid var(--line); }
+  .dia h4 { margin:0 0 6px; font-size:15px; font-weight:600; display:flex; justify-content:space-between; }
+  .dia h4 small { color:var(--sutil); font-weight:400; }
+  .linea { display:grid; grid-template-columns:22px 1fr auto; gap:8px; align-items:baseline; font-size:14px; padding:3px 0; }
+  .linea .motivo { grid-column:2 / span 2; color:var(--sutil); font-size:12px; }
+  .linea .hora { color:var(--sutil); font-size:12px; }
+
+  /* Eventos */
+  .evento { padding:14px 20px; border-bottom:1px solid var(--line); display:flex; gap:12px; align-items:flex-start; }
+  .evento .f { min-width:64px; font-weight:600; color:var(--blue-700); }
+  .evento .d { flex:1; } .evento .d p { margin:0; } .evento .d small { color:var(--sutil); }
 
   /* Configuración inicial */
   #config { padding:0 20px; }
@@ -137,6 +185,26 @@
 </style>
 </head>
 <body>
+<div id="velo" onclick="cerrarMenu()"></div>
+<aside id="menu" aria-label="Menú">
+  <div class="cab">
+    <svg width="34" height="27" viewBox="0 0 76 60" aria-hidden="true">
+      <path d="M 38 15.7 A 15 15 0 0 1 38 44.3 A 15 15 0 0 1 38 15.7 Z" fill="#AFCFEE"></path>
+      <circle cx="28" cy="30" r="15" fill="none" stroke="#47709F" stroke-width="2.6"></circle>
+      <circle cx="48" cy="30" r="15" fill="none" stroke="#47709F" stroke-width="2.6"></circle>
+    </svg>
+    <div><div class="nombre">MÖÖnna</div><div class="app">Creador IG</div></div>
+  </div>
+  <nav id="nav">
+    <button data-tab="ideas">Ideas <small id="n-ideas"></small></button>
+    <button data-tab="grabaciones">Grabaciones <small id="n-grab"></small></button>
+    <button data-tab="proyectos">Proyectos automáticos</button>
+    <button data-tab="historial">Historial de publicaciones</button>
+    <button data-tab="eventos">Eventos de la ciudad</button>
+  </nav>
+  <div class="pie">SOFTWARE BY MÖÖNA TECHNOLOGIES</div>
+</aside>
+
 <header>
   <div class="marca">
     <svg width="30" height="24" viewBox="0 0 76 60" aria-hidden="true">
@@ -145,13 +213,11 @@
       <circle cx="48" cy="30" r="15" fill="none" stroke="#47709F" stroke-width="2.6"></circle>
     </svg>
     <div class="lockup"><span class="nombre">MÖÖnna</span><span class="app">Creador IG</span></div>
-    <button class="ajustes" onclick="recargar()" aria-label="Actualizar" title="Actualizar">↻</button>
+    <button class="icono menu" onclick="abrirMenu()" aria-label="Menú" title="Menú">⋯</button>
+    <button class="icono" id="btn-recargar" onclick="recargar()" aria-label="Actualizar" title="Actualizar">↻</button>
   </div>
   <h1>Creador IG · MÖÖnna</h1>
-  <nav id="nav">
-    <button data-tab="ideas" class="activo">Ideas</button>
-    <button data-tab="grabaciones">Grabaciones</button>
-  </nav>
+  <div class="seccion-titulo"><h2 id="titulo-seccion">Ideas</h2><span id="sub-seccion"></span></div>
 </header>
 <main>
   <!-- ===== Configuración (solo la primera vez) ===== -->
@@ -164,7 +230,7 @@
       <button class="primario" id="cfg-guardar">Conectar</button>
       <p class="nota" id="cfg-aviso"></p>
     </div>
-    <p class="ayuda">Se guarda solo en este teléfono. Conecta primero y <b>después</b> agrégala a la pantalla de inicio. Lo encuentras en el editor de Apps Script: Implementar → Administrar implementaciones (la URL) y en el registro de la función <b>instalar</b> (el código).</p>
+    <p class="ayuda">Se guarda solo en este teléfono. Conecta primero y <b>después</b> agrégala a la pantalla de inicio.</p>
   </section>
 
   <!-- ===== Ideas ===== -->
@@ -172,13 +238,14 @@
     <div class="pedido barra">
       <div class="campo">
         <input type="text" id="tema" placeholder="Tema opcional: IA en restaurantes, una anécdota, tendencia…">
-        <select id="cantidad" aria-label="Cantidad de ideas"><option value="3">3 ideas</option><option value="5" selected>5 ideas</option><option value="8">8 ideas</option></select>
+        <select id="cantidad" class="corto" aria-label="Cantidad de ideas"><option value="3">3 ideas</option><option value="5" selected>5 ideas</option><option value="8">8 ideas</option></select>
       </div>
       <button id="generar" class="primario">Dame ideas</button>
     </div>
     <div id="aviso"></div>
     <div class="filtros">
       <button data-f="pendiente" class="activo">Pendientes</button>
+      <button data-f="aprobada">Aprobadas</button>
       <button data-f="usada">Usadas</button>
       <button data-f="descartada">Descartadas</button>
       <button data-f="todas">Todas</button>
@@ -190,11 +257,43 @@
   <section id="tab-grabaciones" class="oculto">
     <div class="barra">
       <button class="primario" onclick="abrirGrabadora(null)"><span class="punto-rec"></span>Grabación libre</button>
-      <span class="nota">o graba desde una idea con “Grabar”.</span>
+      <span class="nota">o desde una idea: “Narrar con IA” o “Grabar yo”.</span>
     </div>
     <div id="grabaciones" style="margin-top:22px; border-top:1px solid var(--line);"></div>
   </section>
+
+  <!-- ===== Proyectos automáticos ===== -->
+  <section id="tab-proyectos" class="oculto">
+    <div id="proyectos-lista"><p class="vacio">Cargando…</p></div>
+  </section>
+
+  <!-- ===== Historial ===== -->
+  <section id="tab-historial" class="oculto">
+    <p class="nota" style="padding:14px 20px 0">Una línea por intento. Si un día no aparece una línea, ese día no se intentó.</p>
+    <div id="historial-lista"><p class="vacio">Cargando…</p></div>
+  </section>
+
+  <!-- ===== Eventos ===== -->
+  <section id="tab-eventos" class="oculto">
+    <p class="nota" style="padding:14px 20px 0">Lo que el pronóstico no puede saber solo: FENAPO, partidos, conciertos, cierres. Se usan el día que caen.</p>
+    <form id="form-evento" class="pedido" onsubmit="return guardarEvento(event)">
+      <div class="campo"><label for="ev-fecha">Fecha</label><input type="date" id="ev-fecha" required></div>
+      <div class="campo"><label for="ev-nombre">Evento</label><input type="text" id="ev-nombre" placeholder="Atlético de San Luis vs Toluca" required maxlength="80"></div>
+      <div class="campo"><label for="ev-tipo">Tipo</label>
+        <select id="ev-tipo"><option value="partido">Partido</option><option value="feria">Feria / FENAPO</option><option value="concierto">Concierto</option><option value="festivo">Festivo o puente</option><option value="cierre">Cierre de vialidad</option><option value="otro">Otro</option></select></div>
+      <div class="campo"><label for="ev-ini">Horario</label><input type="time" id="ev-ini" value="19:00"><span class="nota">a</span><input type="time" id="ev-fin" value="23:00"></div>
+      <div class="campo"><label for="ev-zona">Zona</label>
+        <select id="ev-zona"><option value="">(la del bloque)</option><option>Estadio Alfonso Lastras</option><option>Recinto ferial FENAPO</option><option>Centro y Carranza</option><option>Centro de Convenciones</option><option>Plaza San Luis y Tangamanga</option><option>Zona universitaria UASLP</option><option>Aeropuerto</option></select></div>
+      <div class="campo"><label for="ev-impacto">Impacto</label>
+        <select id="ev-impacto"><option value="1">Sube un nivel</option><option value="2">Sube dos (evento grande)</option></select></div>
+      <button class="primario" type="submit">Guardar evento</button>
+      <p class="nota" id="ev-aviso"></p>
+    </form>
+    <div id="eventos-lista"></div>
+  </section>
 </main>
+
+<div id="toast" role="status"></div>
 
 <dialog id="dlg">
   <div class="dlg">
@@ -226,14 +325,32 @@
 <script>
 const ESTILOS = { stock:"Clips de stock", ia:"Imágenes IA", texto:"Texto animado", propio:"Tu material" };
 const ESTADOS = { transcribiendo:"Transcribiendo…", transcrito:"Transcrito", error:"Error",
-  por_editar:"En cola para la PC", editando:"Armando video…", listo:"Video listo", error_video:"Falló el video",
+  por_editar:"En cola", editando:"Armando video…", listo:"Video listo", error_video:"Falló el video",
   publicando:"Publicando en Instagram…", publicado:"Publicado", error_publicar:"No se pudo publicar" };
 const EN_PROCESO = ["transcribiendo", "por_editar", "editando", "publicando"];
+const TITULOS = { ideas:["Ideas", ""], grabaciones:["Grabaciones", ""], proyectos:["Proyectos automáticos", "qué hace cada uno"],
+                  historial:["Historial", "qué se publicó y qué faltó"], eventos:["Eventos", "para el pronóstico"] };
 let IG_USUARIO = "";
-let ideas = [], proyectos = [], filtro = "pendiente", sondeo = null;
+let ideas = [], proyectos = [], historial = [], eventos = [], filtro = "pendiente", sondeo = null, tabActual = "ideas";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const mmss = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
+const hoyISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+
+// ---------- avisos y confirmaciones dentro de la app (nunca alert/confirm nativos) ----------
+let toastTimer = null;
+function toast(msg, error = false) {
+  const t = $("#toast"); t.textContent = msg; t.className = "visible" + (error ? " error" : "");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = "", error ? 5000 : 2600);
+}
+// Reemplaza el contenido de `.acciones` de una tarjeta por una pregunta con Sí / No.
+function confirmarEn(btn, texto, siEtiqueta, accion) {
+  const zona = btn.closest(".acciones"); if (!zona) { accion(); return; }
+  const antes = zona.innerHTML;
+  zona.innerHTML = `<div class="confirmar"><span>${esc(texto)}</span><button class="secundario">No</button><button class="primario">${esc(siEtiqueta)}</button></div>`;
+  zona.querySelector(".secundario").onclick = () => { zona.innerHTML = antes; };
+  zona.querySelector(".primario").onclick = async () => { zona.querySelector(".primario").disabled = true; await accion(); };
+}
 
 // ---------- conexión con el backend (Apps Script) ----------
 // La configuración (URL del backend + código) se guarda en tres lugares para que nunca haya que
@@ -260,10 +377,9 @@ function leerCfg() {
 }
 CFG = leerCfg();
 if (CFG) guardarCfg(CFG);
-function fijarHash() { if (CFG) guardarCfg(CFG); }
 
 async function api(accion, cuerpo, params = {}) {
-  if (!CFG) throw new Error("Falta conectar el backend (Ajustes).");
+  if (!CFG) throw new Error("Falta el enlace de instalación.");
   const url = new URL(CFG.url);
   url.searchParams.set("token", CFG.token);
   url.searchParams.set("accion", accion);
@@ -273,14 +389,14 @@ async function api(accion, cuerpo, params = {}) {
     ? await fetch(url, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body: JSON.stringify({ accion, ...cuerpo }) })
     : await fetch(url);
   let d;
-  try { d = await r.json(); } catch { throw new Error("El backend no respondió JSON. Revisa la URL."); }
+  try { d = await r.json(); } catch { throw new Error("El backend no respondió. Revisa tu conexión."); }
   if (d && d.error) throw new Error(d.error);
   return d;
 }
 
 function mostrarConfig() {
   $("#config").classList.remove("oculto");
-  $("#tab-ideas").classList.add("oculto"); $("#tab-grabaciones").classList.add("oculto"); $("#nav").classList.add("oculto");
+  document.querySelectorAll("main > section:not(#config)").forEach(s => s.classList.add("oculto"));
   if (CFG) { $("#cfg-url").value = CFG.url; $("#cfg-token").value = CFG.token; }
 }
 
@@ -292,24 +408,29 @@ $("#cfg-guardar").onclick = async () => {
   try {
     const p = await api("ping"); IG_USUARIO = p.instagram || "";
     guardarCfg(CFG);
-    $("#aviso").textContent = p.gemini ? `Conectado · clave Gemini ${p.clave}` : "Conectado, pero falta GEMINI_API_KEY en el script.";
-    $("#config").classList.add("oculto"); $("#nav").classList.remove("oculto"); verTab("ideas"); cargar();
+    $("#config").classList.add("oculto"); verTab("ideas"); cargar();
+    toast(p.gemini ? "Conectado." : "Conectado, pero falta GEMINI_API_KEY en el script.");
   } catch (e) { CFG = prev; $("#cfg-aviso").textContent = e.message; }
   $("#cfg-guardar").disabled = false;
 };
 
-// ---------- pestañas ----------
-document.querySelectorAll("nav button").forEach(b => b.onclick = () => verTab(b.dataset.tab));
+// ---------- menú y secciones ----------
+function abrirMenu() { document.body.classList.add("menu-abierto"); }
+function cerrarMenu() { document.body.classList.remove("menu-abierto"); }
+document.querySelectorAll("#nav button").forEach(b => b.onclick = () => { verTab(b.dataset.tab); cerrarMenu(); });
 function verTab(t) {
-  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("activo", x.dataset.tab === t));
-  $("#tab-ideas").classList.toggle("oculto", t !== "ideas");
-  $("#tab-grabaciones").classList.toggle("oculto", t !== "grabaciones");
-  if (t === "grabaciones") cargarProyectos();
+  tabActual = t;
+  document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("activo", x.dataset.tab === t));
+  document.querySelectorAll("main > section").forEach(s => s.classList.toggle("oculto", s.id !== "tab-" + t));
+  $("#titulo-seccion").textContent = TITULOS[t][0]; $("#sub-seccion").textContent = TITULOS[t][1];
+  try { localStorage.setItem("tab", t); } catch {}
+  ({ ideas: cargar, grabaciones: cargarProyectos, proyectos: cargarVistaProyectos, historial: cargarHistorial, eventos: cargarEventos })[t]();
 }
 
 // ---------- ideas ----------
 async function cargar() {
   try { ideas = await api("ideas"); } catch (e) { $("#aviso").textContent = e.message; return; }
+  $("#n-ideas").textContent = (ideas.filter(i => i.estado === "aprobada").length || "") && `${ideas.filter(i => i.estado === "aprobada").length} aprobadas`;
   pintar();
 }
 
@@ -328,23 +449,25 @@ function pintar() {
       <p class="nota"><b>Visuales</b> · ${esc(i.visuales)}</p>
       <p class="nota"><b>Por qué funciona</b> · ${esc(i.por_que_funciona)}</p>
       <div class="acciones">
-        <button class="primario" onclick="narrar('${i.id}', this)">Narrar con IA</button>
+        ${i.estado === "pendiente" ? `<button class="primario" onclick="estado('${i.id}','aprobada')">✓ Aprobar para el Reel diario</button>` : ""}
+        <button class="secundario" onclick="narrar('${i.id}', this)">Narrar con IA ahora</button>
         <button class="secundario" onclick="abrirGrabadora('${i.id}')"><span class="punto-rec"></span>Grabar yo</button>
         <button class="sutil" onclick="copiar('${i.id}')">Copiar guion</button>
         ${i.estado !== "descartada" ? `<button class="sutil empuja" onclick="estado('${i.id}','descartada')">Descartar</button>` : ""}
         ${i.estado !== "pendiente" ? `<button class="sutil empuja" onclick="estado('${i.id}','pendiente')">Volver a pendientes</button>` : ""}
       </div>
-    </article>`).join("") : `<p class="vacio">No hay ideas aquí. Dale a “Dame ideas”.</p>`;
+    </article>`).join("") : `<p class="vacio">${filtro === "aprobada" ? "No hay ideas aprobadas.<br>El Reel diario toma la más antigua de aquí; aprueba al menos una." : "No hay ideas aquí. Dale a “Dame ideas”."}</p>`;
 }
 
 async function estado(id, nuevo) {
-  try { await api("estado_idea", { id, estado: nuevo }); } catch (e) { $("#aviso").textContent = e.message; }
+  try { await api("estado_idea", { id, estado: nuevo }); if (nuevo === "aprobada") toast("Aprobada: entra a la cola del Reel diario."); }
+  catch (e) { toast(e.message, true); }
   cargar();
 }
 
 function copiar(id) {
   navigator.clipboard.writeText(ideas.find(x => x.id === id).guion);
-  $("#aviso").textContent = "Guion copiado.";
+  toast("Guion copiado.");
 }
 
 // La IA narra el guion y el video se arma solo; no hay que grabar nada.
@@ -352,9 +475,9 @@ async function narrar(id, btn) {
   btn.disabled = true; btn.textContent = "Enviando…";
   try {
     await api("narrar_idea", { idea_id: id });
-    $("#aviso").textContent = "Listo: la voz y el video se arman solos en unos 3 minutos.";
+    toast("La voz y el video se arman solos en unos 3 minutos.");
     await cargar(); verTab("grabaciones");
-  } catch (e) { $("#aviso").textContent = e.message; btn.disabled = false; btn.textContent = "Narrar con IA"; }
+  } catch (e) { toast(e.message, true); btn.disabled = false; btn.textContent = "Narrar con IA ahora"; }
 }
 
 $("#generar").onclick = async () => {
@@ -476,6 +599,8 @@ $("#btn-cerrar").onclick = () => { if (grabando) detener(); $("#dlg").close(); }
 // ---------- grabaciones ----------
 async function cargarProyectos() {
   try { proyectos = await api("proyectos"); } catch (e) { $("#grabaciones").innerHTML = `<p class="vacio">${esc(e.message)}</p>`; return; }
+  const listos = proyectos.filter(p => p.estado === "listo").length;
+  $("#n-grab").textContent = listos ? `${listos} listos` : "";
   $("#grabaciones").innerHTML = proyectos.length ? proyectos.map(p => `
     <article class="tarjeta" id="p-${p.id}">
       <div class="meta">
@@ -502,36 +627,37 @@ async function cargarProyectos() {
       <div class="acciones">
         ${p.estado === "transcrito" ? `<button class="primario" onclick="estadoProyecto('${p.id}','por_editar')">Armar video</button>` : ""}
         ${["listo", "error_publicar"].includes(p.estado) ? `
-          <button class="primario" onclick="publicar('${p.id}')">${p.estado === "error_publicar" ? "Reintentar publicación" : "Publicar en Instagram"}</button>
+          <button class="primario" onclick="publicar('${p.id}', this)">${p.estado === "error_publicar" ? "Reintentar publicación" : "Publicar en Instagram"}</button>
           <a class="secundario" style="display:inline-flex;align-items:center;text-decoration:none" href="https://drive.google.com/uc?export=download&id=${esc(p.video_id)}" target="_blank" rel="noopener">Descargar</a>
           <button class="sutil" onclick="estadoProyecto('${p.id}','por_editar')">Rehacer</button>` : ""}
         ${p.estado === "error_video" ? `<button class="secundario" onclick="estadoProyecto('${p.id}','por_editar')">Reintentar</button>` : ""}
         ${p.archivo_id && !EN_PROCESO.includes(p.estado) && p.estado !== "listo" ? `<button class="secundario" onclick="escuchar('${p.id}', this)">Escuchar</button>` : ""}
-        ${!EN_PROCESO.includes(p.estado) ? `<button class="sutil empuja" onclick="borrarProyecto('${p.id}')">Borrar</button>` : ""}
+        ${!EN_PROCESO.includes(p.estado) && p.estado !== "publicado" ? `<button class="sutil empuja peligro" onclick="borrarProyecto('${p.id}', this)">Borrar</button>` : ""}
       </div>
-    </article>`).join("") : `<p class="vacio">Aún no hay grabaciones.</p>`;
+    </article>`).join("") : `<p class="vacio">Aún no hay grabaciones.<br>Desde Ideas: “Narrar con IA ahora” o “Grabar yo”.</p>`;
 
   clearTimeout(sondeo);
-  if (proyectos.some(p => EN_PROCESO.includes(p.estado))) sondeo = setTimeout(cargarProyectos, 8000);
+  if (tabActual === "grabaciones" && proyectos.some(p => EN_PROCESO.includes(p.estado))) sondeo = setTimeout(cargarProyectos, 8000);
 }
 
 async function estadoProyecto(id, estado) {
-  try { await api("estado_proyecto", { id, estado }); } catch (e) { alert(e.message); }
+  try { await api("estado_proyecto", { id, estado }); } catch (e) { toast(e.message, true); }
   cargarProyectos();
 }
 
 async function guardarCaption(id, el) {
-  try { await api("guardar_caption", { id, caption: el.value }); const p = proyectos.find(x => x.id === id); if (p) p.caption = el.value; }
-  catch (e) { alert(e.message); }
+  try { await api("guardar_caption", { id, caption: el.value }); const p = proyectos.find(x => x.id === id); if (p) p.caption = el.value; toast("Texto guardado."); }
+  catch (e) { toast(e.message, true); }
 }
 
-async function publicar(id) {
-  if (!IG_USUARIO) { alert("Instagram todavía no está conectado. Falta correr conectarInstagram en Apps Script."); return; }
+async function publicar(id, btn) {
+  if (!IG_USUARIO) { toast("Instagram todavía no está conectado.", true); return; }
   const cap = document.getElementById("cap-" + id);
   if (cap) await guardarCaption(id, cap);
-  if (!confirm(`¿Publicar este Reel en @${IG_USUARIO}? Se publica de inmediato.`)) return;
-  try { await api("publicar", { id }); } catch (e) { alert(e.message); }
-  cargarProyectos();
+  confirmarEn(btn, `¿Publicar este Reel en @${IG_USUARIO}? Sale de inmediato.`, "Sí, publicar", async () => {
+    try { await api("publicar", { id }); toast("Enviado a Instagram; tarda 1 a 3 minutos."); } catch (e) { toast(e.message, true); }
+    cargarProyectos();
+  });
 }
 
 async function escuchar(id, btn) {
@@ -543,24 +669,107 @@ async function escuchar(id, btn) {
   } catch (e) { btn.textContent = e.message; }
 }
 
-async function borrarProyecto(id) {
-  if (!confirm("¿Borrar esta grabación? No se puede deshacer.")) return;
-  try { await api("borrar_proyecto", { id }); } catch (e) { alert(e.message); }
-  cargarProyectos();
+function borrarProyecto(id, btn) {
+  confirmarEn(btn, "¿Borrar esta grabación? No se puede deshacer.", "Sí, borrar", async () => {
+    try { await api("borrar_proyecto", { id }); toast("Grabación borrada."); } catch (e) { toast(e.message, true); }
+    cargarProyectos();
+  });
+}
+
+// ---------- proyectos automáticos ----------
+async function cargarVistaProyectos() {
+  try {
+    const [h, i, p] = await Promise.all([api("historial"), ideas.length ? ideas : api("ideas"), api("proyectos")]);
+    historial = h; ideas = i; proyectos = p;
+  } catch (e) { $("#proyectos-lista").innerHTML = `<p class="vacio">${esc(e.message)}</p>`; return; }
+  const ultimo = (proy, tipo) => historial.find(r => r.proyecto === proy && (!tipo || r.tipo === tipo) && r.resultado !== "lanzado");
+  const pinta = r => !r ? `<span class="espera">sin registro</span>` :
+    `<span class="${r.resultado === "publicado" ? "ok" : r.resultado === "falló" ? "mal" : "espera"}">${esc(r.resultado)}</span> <small>${esc(r.fecha)} ${esc(r.hora)}</small>` +
+    (r.motivo ? `<br><small>${esc(r.motivo)}</small>` : "");
+  const aprobadas = ideas.filter(x => x.estado === "aprobada").length;
+  const listos = proyectos.filter(x => x.estado === "listo").length;
+  const publicados = proyectos.filter(x => x.estado === "publicado").length;
+  $("#proyectos-lista").innerHTML = `
+    <div class="proyecto">
+      <h3>Pronóstico de viajes SLP</h3>
+      <p class="que">Cada mañana calcula la demanda del día para Uber, Didi e InDriver con clima (Open-Meteo), gasolina (CRE), quincena, festivos y los eventos que registres aquí. Sin IA. Lo publica como <b>historia</b> en Instagram y en la página MÖÖnna.</p>
+      <div class="dato"><span>Cuándo</span><b>5:45 (reintento 7:00)</b></div>
+      <div class="dato"><span>Último resultado</span><b>${pinta(ultimo("pronostico"))}</b></div>
+      <div class="dato"><span>Eventos registrados</span><b><a href="#" onclick="verTab('eventos');return false">ver / agregar</a></b></div>
+    </div>
+    <div class="proyecto">
+      <h3>Reel diario</h3>
+      <p class="que">Cada día a las 13:00 toma la idea aprobada más antigua, la narra con voz IA, arma el video y lo publica como <b>post</b> y como <b>historia</b>. Si no hay ideas aprobadas, no publica y lo deja anotado.</p>
+      <div class="dato"><span>Cuándo</span><b>13:00</b></div>
+      <div class="dato"><span>Ideas aprobadas en cola</span><b class="${aprobadas ? "ok" : "mal"}">${aprobadas}</b></div>
+      <div class="dato"><span>Videos listos / publicados</span><b>${listos} / ${publicados}</b></div>
+      <div class="dato"><span>Último resultado</span><b>${pinta(ultimo("reel"))}</b></div>
+      <div class="acciones"><button class="secundario" onclick="verTab('ideas'); filtro='pendiente'; pintar()">Aprobar ideas</button></div>
+    </div>`;
+}
+
+// ---------- historial ----------
+async function cargarHistorial() {
+  try { historial = await api("historial"); } catch (e) { $("#historial-lista").innerHTML = `<p class="vacio">${esc(e.message)}</p>`; return; }
+  if (!historial.length) { $("#historial-lista").innerHTML = `<p class="vacio">Todavía no hay publicaciones registradas.<br>Las primeras líneas aparecen con el pronóstico de mañana a las 6:00.</p>`; return; }
+  const porDia = {};
+  for (const r of historial) (porDia[r.fecha] = porDia[r.fecha] || []).push(r);
+  const dias = Object.keys(porDia).sort().reverse();
+  const icono = r => r.resultado === "publicado" ? "✓" : r.resultado === "falló" ? "✕" : r.resultado === "lanzado" ? "…" : "·";
+  const clase = r => r.resultado === "publicado" ? "ok" : r.resultado === "falló" ? "mal" : "espera";
+  const ETQ = { pronostico:"Pronóstico", reel:"Reel" };
+  $("#historial-lista").innerHTML = dias.map(d => `
+    <div class="dia"><h4>${esc(d)} <small>${porDia[d].filter(r => r.resultado === "publicado").length} publicadas</small></h4>
+      ${porDia[d].slice().reverse().map(r => `<div class="linea"><span class="${clase(r)}">${icono(r)}</span><span>${esc(ETQ[r.proyecto] || r.proyecto)} · ${esc(r.tipo)} · <span class="${clase(r)}">${esc(r.resultado)}</span></span><span class="hora">${esc(r.hora)}</span>${r.motivo ? `<span class="motivo">${esc(r.motivo)}</span>` : ""}</div>`).join("")}
+    </div>`).join("");
+}
+
+// ---------- eventos ----------
+async function cargarEventos() {
+  if (!$("#ev-fecha").value) $("#ev-fecha").value = hoyISO();
+  try { eventos = await api("eventos"); } catch (e) { $("#eventos-lista").innerHTML = `<p class="vacio">${esc(e.message)}</p>`; return; }
+  const hoy = hoyISO();
+  const prox = eventos.filter(e => e.fecha >= hoy && e.id !== "ejemplo");
+  $("#eventos-lista").innerHTML = prox.length ? prox.map(e => `
+    <div class="evento">
+      <div class="f">${esc(e.fecha.slice(5))}</div>
+      <div class="d"><p><b>${esc(e.nombre)}</b></p><small>${esc(e.tipo)} · ${esc(e.hora_inicio)}–${esc(e.hora_fin)}${e.zona ? " · " + esc(e.zona) : ""} · impacto ${esc(e.impacto)}</small></div>
+      <div class="acciones" style="margin:0"><button class="sutil peligro" onclick="borrarEvento('${esc(e.id)}', this)">Quitar</button></div>
+    </div>`).join("") : `<p class="vacio">No hay eventos próximos registrados.<br>Agrega arriba el siguiente partido o la FENAPO.</p>`;
+}
+
+async function guardarEvento(ev) {
+  ev.preventDefault();
+  const cuerpo = { fecha: $("#ev-fecha").value, nombre: $("#ev-nombre").value.trim(), tipo: $("#ev-tipo").value,
+                   hora_inicio: $("#ev-ini").value, hora_fin: $("#ev-fin").value, zona: $("#ev-zona").value, impacto: $("#ev-impacto").value };
+  if (!cuerpo.fecha || !cuerpo.nombre) { $("#ev-aviso").textContent = "Falta la fecha o el nombre."; return false; }
+  const b = ev.target.querySelector("button[type=submit]"); b.disabled = true;
+  try { await api("evento_guardar", cuerpo); $("#ev-nombre").value = ""; $("#ev-aviso").textContent = ""; toast("Evento guardado: el pronóstico de ese día lo tomará en cuenta."); await cargarEventos(); }
+  catch (e) { $("#ev-aviso").textContent = e.message; }
+  b.disabled = false; return false;
+}
+
+function borrarEvento(id, btn) {
+  confirmarEn(btn, "¿Quitar este evento?", "Sí, quitar", async () => {
+    try { await api("evento_borrar", { id }); } catch (e) { toast(e.message, true); }
+    cargarEventos();
+  });
 }
 
 // ---------- actualizar ----------
 async function recargar() {
-  const b = document.querySelector(".marca .ajustes"); b.classList.add("girando");
-  try {
-    if ($("#tab-grabaciones").classList.contains("oculto")) await cargar(); else await cargarProyectos();
-  } finally { setTimeout(() => b.classList.remove("girando"), 400); }
+  const b = $("#btn-recargar"); b.classList.add("girando");
+  try { await verTab(tabActual); } finally { setTimeout(() => b.classList.remove("girando"), 400); }
 }
 // Al volver a la app (desde el icono o de otra app) se refresca sola.
 document.addEventListener("visibilitychange", () => { if (!document.hidden && CFG) recargar(); });
 
 // ---------- arranque ----------
-if (CFG) { cargar(); api("ping").then(p => { IG_USUARIO = p.instagram || ""; }).catch(() => {}); } else mostrarConfig();
+if (CFG) {
+  let t = "ideas"; try { t = localStorage.getItem("tab") || "ideas"; } catch {}
+  verTab(TITULOS[t] ? t : "ideas");
+  api("ping").then(p => { IG_USUARIO = p.instagram || ""; }).catch(() => {});
+} else mostrarConfig();
 </script>
 </body>
 </html>

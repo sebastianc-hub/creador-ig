@@ -211,7 +211,8 @@ function doPost(e) {
       case 'generar_ideas':
         return json_(generarIdeas_(b.tema || '', Math.min(10, Math.max(1, Number(b.cantidad) || 5))));
       case 'estado_idea': {
-        if (!['pendiente', 'usada', 'descartada'].includes(b.estado)) return json_({ error: 'Estado inválido' });
+        // 'aprobada' = en la cola del Reel diario (fase 4 toma la aprobada más antigua).
+        if (!['pendiente', 'aprobada', 'usada', 'descartada'].includes(b.estado)) return json_({ error: 'Estado inválido' });
         if (!actualizar_('ideas', b.id, { estado: b.estado })) return json_({ error: 'Idea no encontrada' });
         return json_({ ok: true });
       }
