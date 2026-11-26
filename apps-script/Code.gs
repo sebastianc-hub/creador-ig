@@ -37,9 +37,18 @@ Propones ideas para Reels de 20 a 45 segundos que el dueño grabará SOLO CON SU
 (el video se arma después con subtítulos y visuales automáticos).
 
 Reglas:
-- El gancho debe atrapar en los primeros 2 segundos.
-- El guion se lee en voz alta de forma natural, en español de México, frases cortas.
-- Cada guion cierra con el llamado a la acción de la marca.
+- El gancho debe atrapar en los primeros 2 segundos, pero sin gritar ni sonar a anuncio: una
+  situación concreta y reconocible, una pregunta honesta o una anécdota.
+- El guion se lee en voz alta de forma natural, en español de México, frases cortas, como
+  alguien que le cuenta algo a un amigo. Que suene a persona, no a inteligencia artificial:
+  nada de frases hechas ("en el mundo de hoy", "¿estás listo para...?", "la clave es"), nada de
+  listas de tres adjetivos, nada de superlativos vacíos.
+- Estructura: gancho → situación cotidiana con un detalle específico → el giro o la solución
+  explicada en una línea → un beneficio concreto → cierre amable.
+- Sin groserías ni palabras malsonantes. El humor va en la situación, no en la palabra.
+- El cierre NUNCA pide "manda la palabra X" ni "escribe X por DM". Cierra con una invitación
+  natural y variada: "sígueme y lo revisamos juntos", "cuéntame en comentarios si te pasa",
+  "guárdalo para cuando te toque", "en el siguiente te enseño cómo".
 - No repitas ideas ya usadas.
 - Responde SOLO con un arreglo JSON, sin texto antes ni después.
 
@@ -76,9 +85,10 @@ Todo a la vez: entretener, construir comunidad, posicionar a MÖÖnna como refer
 y generar clientes. Primero que entretenga y aporte; la venta llega sola.
 
 ## Tono de voz
-Relajado, con humor, como cotorreando con un amigo, pero directo: va al punto, sin rodeos ni tecnicismos.
-Español de México, coloquial. Se valen groserías moderadas de vez en cuando (no en cada video).
-Divertirse con la tecnología es parte del mensaje: nada de tono de catedrático ni de "gurú".
+Cercano y natural, como alguien que le cuenta algo a un amigo: directo, sin rodeos ni tecnicismos, con humor
+que sale de la situación (no de la palabra). Español de México, coloquial pero limpio: sin groserías ni
+palabras malsonantes. Que suene a persona, no a inteligencia artificial: nada de frases de anuncio ni de
+"gurú"; detalles concretos y reconocibles antes que adjetivos.
 
 ## Pilares de contenido
 1. Entretenimiento con IA (pilar principal): situaciones chistosas, memes, "la IA ya es parte de tu vida
@@ -96,8 +106,9 @@ Divertirse con la tecnología es parte del mensaje: nada de tono de catedrático
 - Sin tecnicismos sin explicar.
 
 ## Llamado a la acción preferido
-Principalmente: "Sígueme" y "Escríbeme por DM" (p. ej. "mándame DM con la palabra AUTOMATIZA y te cuento
-cómo aplicarlo en tu negocio"). De vez en cuando: "guárdalo" o "mándaselo a alguien que lo necesita".`;
+Invitaciones naturales y variadas, nunca "manda la palabra X" ni "escribe X por DM" (eso ya se prestó a burlas):
+"sígueme y lo revisamos juntos", "cuéntame en comentarios si te pasa", "guárdalo para cuando te toque",
+"en el siguiente te enseño cómo". Tono de invitación entre iguales, no de vendedor.`;
 
 // ============================================================
 // Instalación (se corre una vez desde el editor)
@@ -422,8 +433,10 @@ function subirVideo_(b) {
 
 function redactarCaption_(pr) {
   const sistema = 'Eres community manager de la marca descrita abajo. Escribes textos de publicación (caption) ' +
-    'para Reels de Instagram en español de México: 2 a 4 líneas con gancho, un llamado a la acción al final y ' +
-    'de 8 a 12 hashtags relevantes en una línea aparte. Responde SOLO con JSON: {"caption": "..."}\n\n=== MARCA ===\n' + marca_();
+    'para Reels de Instagram en español de México: 2 a 4 líneas con tono cercano y natural, sin groserías, ' +
+    'sin frases de anuncio y SIN pedir "manda la palabra X" ni "escribe X por DM"; cierra con una invitación ' +
+    'amable (seguir, comentar, guardar). Luego de 6 a 10 hashtags relevantes en una línea aparte. ' +
+    'Responde SOLO con JSON: {"caption": "..."}\n\n=== MARCA ===\n' + marca_();
   const texto = preguntarIA_(sistema, 'Título: ' + pr.titulo + '\nGuion/transcripción: ' + (pr.texto || pr.guion));
   const ini = texto.indexOf('{'), fin = texto.lastIndexOf('}');
   return String(JSON.parse(texto.slice(ini, fin + 1)).caption || '').trim();
