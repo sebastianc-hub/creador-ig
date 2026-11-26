@@ -22,7 +22,8 @@ const COLUMNAS = {
   ideas: ['id', 'creada', 'estado', 'titulo', 'pilar', 'gancho', 'guion', 'duracion_seg', 'estilo', 'visuales', 'por_que_funciona'],
   proyectos: ['id', 'creado', 'estado', 'idea_id', 'titulo', 'estilo', 'guion', 'archivo_id', 'mime', 'nombre_archivo', 'duracion', 'texto', 'error',
               'video_id', 'caption', 'visuales', 'gancho',
-              'ig_container', 'ig_media_id', 'permalink', 'publicado_en'],
+              'ig_container', 'ig_media_id', 'permalink', 'publicado_en',
+              'narrar', 'voz'],
 };
 
 // Estados de un proyecto:
@@ -191,6 +192,8 @@ function doPost(e) {
       }
       case 'subir_audio':
         return json_(subirAudio_(b));
+      case 'narrar_idea': // sin grabación: la voz la genera la IA en el editor
+        return json_(narrarIdea_(b));
       case 'estado_proyecto': { // teléfono: "Armar video" / "Rehacer"; PC: editando / error_video
         const permitidos = ['por_editar', 'editando', 'error_video', 'transcrito', 'listo'];
         if (!permitidos.includes(b.estado)) return json_({ error: 'Estado inválido' });
@@ -328,6 +331,25 @@ function subirAudio_(b) {
 
   // La transcripción corre aparte para que la app no se quede esperando.
   ScriptApp.newTrigger('procesarPendientes').timeBased().after(1000).create();
+  return proyecto;
+}
+
+function narrarIdea_(b) {
+  const idea = fila_('ideas', b.idea_id);
+  if (!idea) throw new Error('Idea no encontrada');
+  if (!idea.guion) throw new Error('La idea no tiene guion');
+  asegurarColumnas_();
+  const id = Utilities.formatDate(new Date(), TZ, 'yyyyMMdd-HHmmss') + '-' + Utilities.getUuid().slice(0, 4);
+  const proyecto = {
+    id: id, creado: ahora_(), estado: 'por_editar',
+    idea_id: idea.id, titulo: idea.titulo, estilo: idea.estilo || 'texto', guion: idea.guion,
+    visuales: idea.visuales || '', gancho: idea.gancho || '',
+    archivo_id: '', mime: '', nombre_archivo: '', duracion: '', texto: idea.guion, error: '',
+    narrar: 'si', voz: String(b.voz || ''),
+  };
+  agregar_('proyectos', proyecto);
+  actualizar_('ideas', idea.id, { estado: 'usada' });
+  avisarEditorNube_();
   return proyecto;
 }
 

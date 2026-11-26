@@ -328,8 +328,9 @@ function pintar() {
       <p class="nota"><b>Visuales</b> · ${esc(i.visuales)}</p>
       <p class="nota"><b>Por qué funciona</b> · ${esc(i.por_que_funciona)}</p>
       <div class="acciones">
-        <button class="primario" onclick="abrirGrabadora('${i.id}')"><span class="punto-rec"></span>Grabar</button>
-        <button class="secundario" onclick="copiar('${i.id}')">Copiar guion</button>
+        <button class="primario" onclick="narrar('${i.id}', this)">Narrar con IA</button>
+        <button class="secundario" onclick="abrirGrabadora('${i.id}')"><span class="punto-rec"></span>Grabar yo</button>
+        <button class="sutil" onclick="copiar('${i.id}')">Copiar guion</button>
         ${i.estado !== "descartada" ? `<button class="sutil empuja" onclick="estado('${i.id}','descartada')">Descartar</button>` : ""}
         ${i.estado !== "pendiente" ? `<button class="sutil empuja" onclick="estado('${i.id}','pendiente')">Volver a pendientes</button>` : ""}
       </div>
@@ -344,6 +345,16 @@ async function estado(id, nuevo) {
 function copiar(id) {
   navigator.clipboard.writeText(ideas.find(x => x.id === id).guion);
   $("#aviso").textContent = "Guion copiado.";
+}
+
+// La IA narra el guion y el video se arma solo; no hay que grabar nada.
+async function narrar(id, btn) {
+  btn.disabled = true; btn.textContent = "Enviando…";
+  try {
+    await api("narrar_idea", { idea_id: id });
+    $("#aviso").textContent = "Listo: la voz y el video se arman solos en unos 3 minutos.";
+    await cargar(); verTab("grabaciones");
+  } catch (e) { $("#aviso").textContent = e.message; btn.disabled = false; btn.textContent = "Narrar con IA"; }
 }
 
 $("#generar").onclick = async () => {
@@ -471,12 +482,13 @@ async function cargarProyectos() {
         <span class="estado-${p.estado}">${ESTADOS[p.estado] || p.estado}</span>
         ${p.duracion ? `<span>${mmss(+p.duracion)}</span>` : ""}
         ${p.estilo ? `<span class="chip">${esc(ESTILOS[p.estilo] || p.estilo)}</span>` : ""}
+        ${String(p.narrar).toLowerCase() === "si" ? `<span class="chip">Voz IA</span>` : ""}
         <span class="fecha">${esc(String(p.creado).replace("T", " ").slice(0, 16))}</span>
       </div>
       <h3 style="font-size:20px; font-weight:400">${esc(p.titulo)}</h3>
       ${p.estado === "transcribiendo" ? `<p class="nota">Suele tardar menos de un minuto.</p>` : ""}
-      ${p.estado === "por_editar" ? `<p class="nota">Se arma en cuanto la PC esté encendida con el Editor abierto.</p>` : ""}
-      ${p.estado === "editando" ? `<p class="nota">La PC está trabajando. Tarda unos minutos.</p>` : ""}
+      ${p.estado === "por_editar" ? `<p class="nota">En cola: el editor en la nube lo toma en segundos.</p>` : ""}
+      ${p.estado === "editando" ? `<p class="nota">Armando el video. Tarda unos 3 minutos.</p>` : ""}
       ${["error", "error_video"].includes(p.estado) ? `<p class="nota estado-error">${esc(p.error)}</p>` : ""}
       ${["listo", "publicando", "publicado", "error_publicar"].includes(p.estado) && p.video_id ? `
         <div class="video"><video controls playsinline preload="metadata" src="https://drive.google.com/uc?export=download&id=${esc(p.video_id)}"
