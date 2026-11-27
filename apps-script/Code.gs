@@ -549,7 +549,7 @@ function verificarPronostico() {
   const hoy = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
   try {
     const r = github_('GET', '/repos/' + REPO_PRONOSTICO + '/actions/workflows/' + WORKFLOW_PRONOSTICO +
-                      '/runs?per_page=5&created=>=' + hoy, null);
+                      '/runs?per_page=5&created=' + encodeURIComponent('>=' + hoy), null);
     const corridas = (r.json && r.json.workflow_runs) || [];
     if (!corridas.length) {
       registrar_('pronostico', 'historia', 'falló', '', 'GitHub no registra ninguna corrida hoy');
