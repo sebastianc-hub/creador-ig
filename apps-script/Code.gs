@@ -52,6 +52,13 @@ Reglas:
 - El cierre NUNCA pide "manda la palabra X" ni "escribe X por DM". Cierra con una invitación
   natural y variada: "sígueme y lo revisamos juntos", "cuéntame en comentarios si te pasa",
   "guárdalo para cuando te toque", "en el siguiente te enseño cómo".
+- Distinción (lo que separa esta cuenta del montón): cada idea sale de un elemento concreto de la
+  sección "Materia prima real" del perfil (proyecto propio, herramienta exacta, error, dato medido).
+  Nunca inventes clientes, casos, testimonios ni cifras; si el perfil no lo dice, no existe.
+- Cada guion tiene una postura (algo con lo que alguien podría no estar de acuerdo), deja UNA acción
+  concreta con nombre de herramienta y paso exacto, y termina abriendo conversación con una pregunta
+  real para comentarios o prometiendo el siguiente video. Usa las series del perfil cuando encajen y
+  dilo en "pilar" (por ejemplo "Esto NO lo automatices").
 - No repitas ideas ya usadas.
 - Responde SOLO con un arreglo JSON, sin texto antes ni después.
 
