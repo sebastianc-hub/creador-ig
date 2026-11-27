@@ -242,6 +242,19 @@
         <select id="cantidad" class="corto" aria-label="Cantidad de ideas"><option value="3">3 ideas</option><option value="5" selected>5 ideas</option><option value="8">8 ideas</option></select>
       </div>
       <button id="generar" class="primario">Dame ideas</button>
+      <button class="sutil" id="abrir-guion" onclick="toggleGuion()" style="width:100%">o pega un guion escrito por ti ▾</button>
+    </div>
+    <div id="guion-propio" class="pedido oculto" style="margin-top:4px; border:1.5px solid var(--line-fuerte); border-radius:16px; padding:14px 16px">
+      <p class="nota" style="margin:0">Tu texto se respeta palabra por palabra. La IA solo deduce título, estilo y fondos para armar el video.</p>
+      <textarea class="caption" id="guion-texto" rows="7" placeholder="Escribe como hablas. Ejemplo: Este video lo armó un sistema que hice yo, sin tocar nada. Y la primera versión fue un desastre…"></textarea>
+      <div class="campo"><label for="guion-estilo">Visual</label>
+        <select id="guion-estilo"><option value="">Que lo decida la IA</option><option value="stock">Clips de video reales</option><option value="ia">Fotos ilustrativas</option><option value="texto">Fondo de marca con texto</option></select></div>
+      <div class="acciones" id="guion-acciones" style="flex-direction:column; align-items:stretch; margin:0">
+        <button class="primario" onclick="guardarGuion(true)">Aprobar para el Reel diario</button>
+        <button class="secundario" onclick="guardarGuion(false, true)">Narrar y armar el video ahora</button>
+        <button class="sutil" onclick="guardarGuion(false)">Solo guardar en pendientes</button>
+      </div>
+      <p class="nota" id="guion-aviso"></p>
     </div>
     <div id="aviso"></div>
     <div class="filtros">
@@ -511,6 +524,31 @@ $("#generar").onclick = async () => {
   } catch (e) { $("#aviso").textContent = e.message; }
   b.disabled = false; b.textContent = "Dame ideas";
 };
+
+// ---------- pegar guion propio ----------
+function toggleGuion() {
+  const caja = $("#guion-propio"), abierto = caja.classList.toggle("oculto");
+  $("#abrir-guion").textContent = abierto ? "o pega un guion escrito por ti ▾" : "ocultar el guion ▴";
+  if (!abierto) $("#guion-texto").focus();
+}
+async function guardarGuion(aprobar, narrar = false) {
+  const guion = $("#guion-texto").value.trim();
+  const palabras = guion ? guion.split(/\s+/).length : 0;
+  if (palabras < 10) { $("#guion-aviso").textContent = "Escribe al menos 10 palabras."; return; }
+  if (palabras > 400) { $("#guion-aviso").textContent = `Son ${palabras} palabras; un Reel aguanta unas 150 por minuto. Recórtalo a menos de 400.`; return; }
+  const botones = document.querySelectorAll("#guion-acciones button"); botones.forEach(b => b.disabled = true);
+  $("#guion-aviso").textContent = narrar ? "Guardando y mandando a narrar…" : "Guardando…";
+  try {
+    await api("guion_a_idea", { guion, estilo: $("#guion-estilo").value, aprobar, narrar });
+    $("#guion-texto").value = ""; $("#guion-aviso").textContent = "";
+    toggleGuion();
+    if (narrar) { toast("La voz y el video se arman solos en unos 3 minutos."); await cargar(); verTab("grabaciones"); return; }
+    toast(aprobar ? "Guion aprobado: entra a la cola del Reel diario." : "Guion guardado en pendientes.");
+    filtro = aprobar ? "aprobada" : "pendiente"; document.querySelectorAll(".filtros button").forEach(x => x.classList.toggle("activo", x.dataset.f === filtro));
+    await cargar();
+  } catch (e) { $("#guion-aviso").textContent = e.message; }
+  botones.forEach(b => b.disabled = false);
+}
 
 document.querySelectorAll(".filtros button").forEach(btn => btn.onclick = () => {
   filtro = btn.dataset.f;

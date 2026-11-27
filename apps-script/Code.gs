@@ -232,6 +232,8 @@ function doPost(e) {
     switch (b.accion) {
       case 'generar_ideas':
         return json_(generarIdeas_(b.tema || '', Math.min(10, Math.max(1, Number(b.cantidad) || 5))));
+      case 'guion_a_idea': // un guion escrito por él: la IA solo lo clasifica, el texto no se toca
+        return json_(guionAIdea_(b));
       case 'estado_idea': {
         // 'aprobada' = en la cola del Reel diario (fase 4 toma la aprobada más antigua).
         if (!['pendiente', 'aprobada', 'usada', 'descartada'].includes(b.estado)) return json_({ error: 'Estado inválido' });
@@ -365,6 +367,52 @@ function generarIdeas_(tema, cantidad) {
     agregar_('ideas', idea);
   }
   return nuevas;
+}
+
+/**
+ * "Pegar guion": el texto es del dueño y se respeta palabra por palabra. La IA solo deduce lo que el
+ * editor necesita para armar el video (título, gancho, estilo visual, descripción de fondos, pilar).
+ * Si la IA falla, la idea se guarda igual con valores por defecto: el guion nunca se pierde.
+ */
+function guionAIdea_(b) {
+  const guion = String(b.guion || '').replace(/\r/g, '').trim();
+  if (guion.length < 40) throw new Error('El guion es muy corto (mínimo unas 10 palabras).');
+  if (guion.length > 2500) throw new Error('El guion es muy largo para un Reel (máximo 2,500 caracteres, ~2.5 min).');
+  const palabras = guion.split(/\s+/).length;
+  const idea = {
+    id: Utilities.getUuid().slice(0, 8), creada: ahora_(),
+    estado: b.aprobar ? 'aprobada' : 'pendiente',
+    titulo: guion.split(/[.!?\n]/)[0].trim().slice(0, 60) || 'Guion propio',
+    pilar: 'Guion propio', gancho: guion.split(/[.!?\n]/)[0].trim().slice(0, 140), guion: guion,
+    duracion_seg: Math.round(palabras / 2.6), // ~155 palabras por minuto en voz narrada
+    estilo: ['stock', 'ia', 'texto', 'propio'].includes(b.estilo) ? b.estilo : 'texto',
+    visuales: '', por_que_funciona: 'Escrito por el dueño, con su voz.',
+  };
+  try {
+    const texto = preguntarIA_(
+      'Recibes un guion escrito por el dueño de la cuenta para un Reel narrado con voz en off. ' +
+      'NO lo reescribas ni lo resumas. Solo devuelve un JSON con: ' +
+      '"titulo" (máx. 7 palabras, sin comillas), "gancho" (la primera frase tal cual o una versión de 1 línea de la idea central, sin inventar), ' +
+      '"pilar" (una de las series o pilares del perfil de marca que mejor encaje), ' +
+      '"estilo" (uno de: "stock" clips de video reales, "ia" fotos ilustrativas, "texto" fondo de marca con el texto animado; elige por el contenido: ' +
+      'si habla de objetos, lugares o situaciones visuales usa "stock"; si es abstracto o de opinión usa "texto"), ' +
+      '"visuales" (una línea en español con 3 a 5 términos de búsqueda de clips o fotos, concretos, separados por comas, que ilustren el guion). ' +
+      'Responde SOLO el JSON.\n\n=== PERFIL DE MARCA ===\n' + marca_(),
+      'GUION:\n' + guion);
+    const ini = texto.indexOf('{'), fin = texto.lastIndexOf('}');
+    const d = JSON.parse(texto.slice(ini, fin + 1));
+    if (d.titulo) idea.titulo = String(d.titulo).slice(0, 60);
+    if (d.gancho) idea.gancho = String(d.gancho).slice(0, 140);
+    if (d.pilar) idea.pilar = String(d.pilar).slice(0, 60);
+    if (!b.estilo && ['stock', 'ia', 'texto', 'propio'].includes(d.estilo)) idea.estilo = d.estilo;
+    if (d.visuales) idea.visuales = String(d.visuales).slice(0, 300);
+  } catch (_) { /* sin IA la idea se guarda igual */ }
+  agregar_('ideas', idea);
+  if (b.narrar) {
+    const pr = narrarIdea_({ idea_id: idea.id, voz: b.voz || '' });
+    return { ok: true, idea: idea, proyecto: pr };
+  }
+  return { ok: true, idea: idea };
 }
 
 function marca_() {
