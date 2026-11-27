@@ -182,8 +182,20 @@ function doGet(e) {
         const f = DriveApp.getFileById(pr.archivo_id);
         return json_({ mime: f.getMimeType(), base64: Utilities.base64Encode(f.getBlob().getBytes()) });
       }
-      case 'cola_render': // lo consulta la PC
-        return json_({ pendientes: tabla_('proyectos').filter(x => x.estado === 'por_editar'), marca: marca_() });
+      case 'cola_render': { // lo consulta el editor (nube o PC)
+        // Un render tarda ~4 min. Si un proyecto lleva más de 60 min en "editando", el editor que lo
+        // tomó murió sin avisar (o su respuesta se perdió): vuelve a la cola solo.
+        const limite = Date.now() - 60 * 60 * 1000;
+        const pendientes = tabla_('proyectos').filter(x => {
+          if (x.estado === 'por_editar') return true;
+          if (x.estado !== 'editando') return false;
+          const creado = Utilities.parseDate(String(x.creado).replace(' ', 'T').slice(0, 19), TZ, "yyyy-MM-dd'T'HH:mm:ss");
+          if (creado.getTime() > limite) return false;
+          actualizar_('proyectos', x.id, { estado: 'por_editar', error: 'reencolado: el editor no regresó' });
+          return true;
+        });
+        return json_({ pendientes: pendientes, marca: marca_() });
+      }
       case 'historial': { // publicaciones registradas, las más recientes primero
         asegurarHojaPublicaciones_();
         return json_(tabla_('publicaciones').reverse().slice(0, 200));
