@@ -293,6 +293,8 @@ function doPost(e) {
         return json_(pedirHistoria_(b.id));
       case 'publicar_manual': // foto o video del teléfono, tal cual, como post / Reel / historia
         return json_(publicarManual_(b));
+      case 'sugerir_caption': // Publicar ahora: texto y hashtags a partir de una descripción y, si hay, la imagen
+        return json_(sugerirCaption_(b));
       case 'horarios_pronostico_guardar': { // la app agrega o quita horas; aquí se recrean los disparadores
         const lista = guardarHorariosPronostico_(b.horarios);
         return json_({ ok: true, horarios: lista });
@@ -1173,6 +1175,43 @@ function claveGemini_() {
   k = k.replace(/^GEMINI_API_KEY\s*=\s*/i, '').replace(/^["']|["']$/g, '').trim();
   return k.split(/\s+/)[0]; // si se pegaron más líneas (p. ej. MODELO_GEMINI=...), solo la clave
 
+}
+
+/**
+ * Sugerencia de texto y hashtags para "Publicar ahora". La IA ve la descripción que escribe el dueño
+ * y, si viene, una imagen (la foto, o un cuadro del video). Devuelve {caption, hashtags[]} para que
+ * él lo edite; nunca publica sola.
+ */
+function sugerirCaption_(b) {
+  const descripcion = String(b.descripcion || '').trim().slice(0, 500);
+  const tipo = String(b.tipo || 'post');
+  if (!descripcion && !b.base64) throw new Error('Escribe de qué trata, o elige primero la foto o el video.');
+  const sistema = 'Eres quien lleva la cuenta de Instagram de la marca descrita abajo (el fundador, en primera persona). ' +
+    'Escribes el texto de una publicación (' + (tipo === 'reel' ? 'Reel' : 'post') + ') en español de México, ' +
+    'a partir de lo que el dueño describe y de la imagen si la hay. Reglas: 2 a 4 líneas cortas, tono cercano y natural, ' +
+    'sin groserías, sin frases de anuncio ni de gurú, sin inventar datos ni clientes; si la imagen muestra algo concreto, ' +
+    'nómbralo. Cierra con una pregunta real para comentarios o una invitación amable (guardar, seguir). ' +
+    'NUNCA "manda la palabra X" ni "escribe X por DM". Propón también de 8 a 12 hashtags, cada uno con su tipo: ' +
+    '"amplio" (2 o 3: mucho volumen, como automatizacion, inteligenciaartificial, emprendedoresmx), ' +
+    '"tema" (4 o 5: específicos de lo que muestra la publicación, donde hay menos competencia y llega a quien sí busca eso), ' +
+    '"local" (1 o 2: ciudad o país, como sanluispotosi, mexico, pymesmx) y "marca" (1: moonna). ' +
+    'En minúsculas, sin acentos, sin el símbolo # y sin espacios; nada genérico tipo love o follow. ' +
+    'Responde SOLO con JSON: {"caption": "...", "hashtags": [{"tag": "...", "tipo": "amplio|tema|local|marca"}, ...]}' +
+    '\n\n=== MARCA ===\n' + marca_();
+  const partes = [{ text: 'Descripción del dueño: ' + (descripcion || '(sin descripción; guíate por la imagen)') }];
+  if (b.base64 && String(b.mime || '').startsWith('image/')) {
+    if (String(b.base64).length > 4 * 1024 * 1024) throw new Error('La imagen es muy grande para analizarla; escribe la descripción.');
+    partes.push({ inlineData: { mimeType: String(b.mime), data: String(b.base64) } });
+  }
+  const texto = preguntarIA_(sistema, '', partes);
+  const ini = texto.indexOf('{'), fin = texto.lastIndexOf('}');
+  const d = JSON.parse(texto.slice(ini, fin + 1));
+  const tipos = ['amplio', 'tema', 'local', 'marca'];
+  const hashtags = (Array.isArray(d.hashtags) ? d.hashtags : []).map(h => {
+    const tag = String(h && h.tag !== undefined ? h.tag : h).replace(/^#/, '').replace(/\s+/g, '').toLowerCase().trim();
+    return { tag: tag, tipo: tipos.includes(h && h.tipo) ? h.tipo : 'tema' };
+  }).filter(h => h.tag).slice(0, 12);
+  return { caption: String(d.caption || '').trim(), hashtags: hashtags };
 }
 
 function preguntarIA_(sistema, mensaje, partes) {

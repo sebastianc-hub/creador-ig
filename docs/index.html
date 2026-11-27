@@ -290,7 +290,10 @@
         <button data-t="reel">Reel</button>
         <button data-t="historia">Historia (24 h)</button>
       </div>
+      <div id="pub-sugerencia" class="campo"><label for="pub-desc">¿De qué es?</label><input type="text" id="pub-desc" placeholder="Ej.: la pantalla del sistema publicando solo" maxlength="300"><button class="sutil" style="height:40px; min-height:40px; padding:0 8px; white-space:nowrap" onclick="sugerirTexto(this)">✦ Sugerir texto</button></div>
       <textarea class="caption" id="pub-caption" rows="5" placeholder="Texto de la publicación y hashtags… (las historias no llevan texto)"></textarea>
+      <div id="pub-tags" class="oculto" style="display:flex; flex-wrap:wrap; gap:6px"></div>
+      <p class="nota" id="pub-tags-nota" style="margin:0"></p>
       <div class="acciones" id="pub-acciones"><button class="primario" id="pub-boton" style="width:100%" onclick="pubPublicar()" disabled>Publicar</button></div>
       <p class="nota" id="pub-aviso">Fotos: JPG, PNG o HEIC (se convierte sola). Videos: hasta 40 MB, mejor vertical 9:16.</p>
     </div>
@@ -758,6 +761,7 @@ function pubElegirTipo(t) {
   pubTipo = t;
   document.querySelectorAll("#pub-tipos button").forEach(x => x.classList.toggle("activo", x.dataset.t === t));
   $("#pub-caption").classList.toggle("oculto", t === "historia");
+  $("#pub-sugerencia").classList.toggle("oculto", t === "historia");
   $("#pub-boton").textContent = { post:"Publicar como post", reel:"Publicar como Reel", historia:"Subir como historia" }[t];
 }
 document.querySelectorAll("#pub-tipos button").forEach(b => b.onclick = () => {
@@ -779,6 +783,55 @@ $("#pub-archivo").onchange = e => {
   $("#pub-boton").disabled = false;
   $("#pub-aviso").textContent = "";
 };
+// Un cuadro pequeño (JPEG) de la foto o del video, para que la IA vea de qué trata sin subir el archivo completo.
+function cuadroParaIA() {
+  return new Promise(resolve => {
+    if (!pubArchivo) return resolve(null);
+    const listo = el => {
+      try {
+        const w = 640, h = Math.round(w * (el.videoHeight || el.naturalHeight) / (el.videoWidth || el.naturalWidth));
+        const c = document.createElement("canvas"); c.width = w; c.height = h;
+        c.getContext("2d").drawImage(el, 0, 0, w, h);
+        resolve(c.toDataURL("image/jpeg", 0.8).split(",")[1]);
+      } catch { resolve(null); }
+    };
+    const url = URL.createObjectURL(pubArchivo);
+    if (pubArchivo.type.startsWith("image/")) { const im = new Image(); im.onload = () => listo(im); im.onerror = () => resolve(null); im.src = url; return; }
+    const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = url;
+    v.onloadeddata = () => { v.currentTime = Math.min(1, (v.duration || 2) / 2); };
+    v.onseeked = () => listo(v); v.onerror = () => resolve(null);
+    setTimeout(() => resolve(null), 6000);
+  });
+}
+async function sugerirTexto(btn) {
+  const desc = $("#pub-desc").value.trim();
+  if (!desc && !pubArchivo) { $("#pub-aviso").textContent = "Escribe de qué es, o elige primero la foto o el video."; return; }
+  btn.disabled = true; btn.textContent = "Pensando…"; $("#pub-aviso").textContent = "";
+  try {
+    const cuadro = await cuadroParaIA();
+    const r = await api("sugerir_caption", { descripcion: desc, tipo: pubTipo, mime: cuadro ? "image/jpeg" : "", base64: cuadro || "" });
+    pubTags = (r.hashtags || []).map(h => ({ ...h, activo: true }));
+    const caja = $("#pub-caption");
+    const aplicar = () => { caja.value = r.caption; pintarTags(); toast("Texto y hashtags sugeridos; toca un hashtag para quitarlo."); };
+    if (caja.value.trim()) confirmarEn(btn, "Ya hay texto escrito. ¿Lo reemplazo con la sugerencia?", "Sí, reemplazar", async () => aplicar());
+    else aplicar();
+  } catch (e) { $("#pub-aviso").textContent = e.message; }
+  btn.disabled = false; btn.textContent = "✦ Sugerir texto";
+}
+// Hashtags como fichas: tocar una la quita (o la vuelve a poner); la línea de hashtags del texto se rearma sola.
+let pubTags = [];
+const TIPO_TAG = { amplio:["Amplio", "mucho volumen, poca permanencia"], tema:["Del tema", "menos competencia, llega a quien busca eso"], local:["Local", "San Luis y México"], marca:["Marca", "tu etiqueta propia"] };
+function pintarTags() {
+  const caja = $("#pub-caption");
+  const activos = pubTags.filter(t => t.activo).map(t => "#" + t.tag);
+  const sinTags = caja.value.replace(/\n*(#[\p{L}\p{N}_]+\s*)+$/u, "").trimEnd();
+  caja.value = activos.length ? sinTags + "\n\n" + activos.join(" ") : sinTags;
+  const cont = $("#pub-tags"); cont.classList.toggle("oculto", !pubTags.length);
+  cont.innerHTML = pubTags.map((t, i) => `<button type="button" class="secundario" style="height:34px; min-height:34px; padding:0 10px; font-size:13px; border-radius:999px; ${t.activo ? "" : "opacity:.4; text-decoration:line-through"}" onclick="pubTags[${i}].activo=!pubTags[${i}].activo; pintarTags()" title="${esc(TIPO_TAG[t.tipo][1])}">#${esc(t.tag)} <small style="color:var(--sutil)">· ${esc(TIPO_TAG[t.tipo][0].toLowerCase())}</small></button>`).join("");
+  const n = { amplio:0, tema:0, local:0, marca:0 }; pubTags.filter(t => t.activo).forEach(t => n[t.tipo]++);
+  $("#pub-tags-nota").textContent = pubTags.length ? `${activos.length} hashtags: ${n.amplio} amplios, ${n.tema} del tema, ${n.local} locales, ${n.marca} de marca. Instagram permite 30; entre 8 y 12 bien elegidos rinde más que 30 genéricos.` : "";
+}
+
 function pubPublicar() {
   if (!pubArchivo) return;
   if (!IG_USUARIO) { toast("Instagram todavía no está conectado.", true); return; }
@@ -789,7 +842,8 @@ function pubPublicar() {
       await api("publicar_manual", { nombre: pubArchivo.name, mime: pubArchivo.type, tipo: pubTipo,
                                      caption: pubTipo === "historia" ? "" : $("#pub-caption").value, base64: await aBase64(pubArchivo) });
       toast("Enviado a Instagram; tarda 1 a 3 minutos.");
-      pubArchivo = null; $("#pub-archivo").value = ""; $("#pub-caption").value = ""; $("#pub-previa").classList.add("oculto"); $("#pub-previa").innerHTML = "";
+      pubArchivo = null; $("#pub-archivo").value = ""; $("#pub-caption").value = ""; $("#pub-desc").value = ""; $("#pub-previa").classList.add("oculto"); $("#pub-previa").innerHTML = "";
+      pubTags = []; $("#pub-tags").classList.add("oculto"); $("#pub-tags").innerHTML = ""; $("#pub-tags-nota").textContent = "";
       $("#pub-etiqueta").textContent = "Elegir foto o video";
       $("#pub-acciones").innerHTML = `<button class="primario" id="pub-boton" style="width:100%" onclick="pubPublicar()" disabled>Publicar</button>`; pubElegirTipo("post");
       verTab("grabaciones");
