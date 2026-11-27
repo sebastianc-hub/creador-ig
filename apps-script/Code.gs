@@ -212,6 +212,10 @@ function doGet(e) {
         const f = String(p.fecha || Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd')).slice(0, 10);
         return json_(tabla_('eventos').filter(e => String(e.fecha).slice(0, 10) === f && e.nombre));
       }
+      case 'horarios_pronostico': // horas del día en que corre el pronóstico (hora de SLP)
+        return json_({ horarios: horariosPronostico_() });
+      case 'voces': // voces disponibles para narrar y la voz por defecto
+        return json_({ voces: VOCES, defecto: PROPS.getProperty('VOZ_DEFAULT') || VOZ_INICIAL });
       case 'eventos': // todos los eventos futuros (para la app)
         asegurarHojaEventos_();
         return json_(tabla_('eventos').filter(e => e.nombre).sort((a, b) => String(a.fecha).localeCompare(String(b.fecha))));
@@ -289,6 +293,16 @@ function doPost(e) {
         return json_(pedirHistoria_(b.id));
       case 'publicar_manual': // foto o video del teléfono, tal cual, como post / Reel / historia
         return json_(publicarManual_(b));
+      case 'horarios_pronostico_guardar': { // la app agrega o quita horas; aquí se recrean los disparadores
+        const lista = guardarHorariosPronostico_(b.horarios);
+        return json_({ ok: true, horarios: lista });
+      }
+      case 'voz_guardar': { // voz por defecto para todo lo que se narre de aquí en adelante
+        const voz = String(b.voz || '');
+        if (!VOCES.some(v => v.id === voz)) return json_({ error: 'Voz desconocida' });
+        PROPS.setProperty('VOZ_DEFAULT', voz);
+        return json_({ ok: true, defecto: voz });
+      }
       case 'borrar_proyecto': {
         const pr = fila_('proyectos', b.id);
         if (!pr) return json_({ error: 'Grabación no encontrada' });
@@ -470,7 +484,7 @@ function narrarIdea_(b) {
     idea_id: idea.id, titulo: idea.titulo, estilo: idea.estilo || 'texto', guion: idea.guion,
     visuales: idea.visuales || '', gancho: idea.gancho || '',
     archivo_id: '', mime: '', nombre_archivo: '', duracion: '', texto: idea.guion, error: '',
-    narrar: 'si', voz: String(b.voz || ''),
+    narrar: 'si', voz: String(b.voz || PROPS.getProperty('VOZ_DEFAULT') || ''),
     origen: String(b.origen || ''), intentos: '0', historia: '', ig_historia_container: '', ig_historia_id: '',
   };
   agregar_('proyectos', proyecto);
@@ -570,6 +584,48 @@ const REPO_PRONOSTICO = 'sebastianc-hub/pronostico-viajes-slp';
 const WORKFLOW_PRONOSTICO = 'pronostico.yml';
 const COLUMNAS_PUBLICACIONES = ['fecha', 'hora', 'proyecto', 'tipo', 'resultado', 'referencia', 'motivo'];
 
+// Horarios del pronóstico (hora de SLP). Se editan desde la app; cada hora es un disparador diario.
+// Apps Script dispara "cerca" de la hora (±15 min); cada corrida pronostica de esa hora en adelante.
+const HORARIOS_INICIALES = ['05:45', '13:00', '18:00'];
+const MAX_HORARIOS = 6;
+
+function horariosPronostico_() {
+  try {
+    const l = JSON.parse(PROPS.getProperty('PRONOSTICO_HORARIOS') || 'null');
+    if (Array.isArray(l) && l.length) return l;
+  } catch (_) {}
+  return HORARIOS_INICIALES.slice();
+}
+
+/** Valida, guarda y recrea los disparadores del pronóstico. Devuelve la lista limpia. */
+function guardarHorariosPronostico_(horarios) {
+  const limpios = [];
+  for (const h of (Array.isArray(horarios) ? horarios : [])) {
+    const m = String(h).trim().match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) throw new Error('Hora inválida: ' + h + ' (usa HH:MM)');
+    const hh = Number(m[1]), mm = Number(m[2]);
+    if (hh > 23 || mm > 59) throw new Error('Hora fuera de rango: ' + h);
+    const txt = ('0' + hh).slice(-2) + ':' + ('0' + mm).slice(-2);
+    if (!limpios.includes(txt)) limpios.push(txt);
+  }
+  if (!limpios.length) throw new Error('Deja al menos un horario');
+  if (limpios.length > MAX_HORARIOS) throw new Error('Máximo ' + MAX_HORARIOS + ' horarios al día');
+  limpios.sort();
+  PROPS.setProperty('PRONOSTICO_HORARIOS', JSON.stringify(limpios));
+  instalarDisparadoresPronostico_(limpios);
+  return limpios;
+}
+
+function instalarDisparadoresPronostico_(horarios) {
+  for (const t of ScriptApp.getProjectTriggers()) {
+    if (['despertarPronostico', 'reintentarPronostico'].includes(t.getHandlerFunction())) ScriptApp.deleteTrigger(t);
+  }
+  for (const h of horarios) {
+    const [hh, mm] = h.split(':').map(Number);
+    ScriptApp.newTrigger('despertarPronostico').timeBased().everyDays(1).atHour(hh).nearMinute(mm).inTimezone(TZ).create();
+  }
+}
+
 /** Se corre UNA vez desde el editor (y cada vez que cambien las horas): crea los disparadores. */
 function instalarRutinas() {
   asegurarHojaPublicaciones_();
@@ -578,24 +634,35 @@ function instalarRutinas() {
   for (const t of ScriptApp.getProjectTriggers()) {
     if (mias.includes(t.getHandlerFunction())) ScriptApp.deleteTrigger(t);
   }
-  ScriptApp.newTrigger('despertarPronostico').timeBased().everyDays(1).atHour(5).nearMinute(45).inTimezone(TZ).create();
-  ScriptApp.newTrigger('reintentarPronostico').timeBased().everyDays(1).atHour(7).nearMinute(0).inTimezone(TZ).create();
+  const horarios = horariosPronostico_();
+  instalarDisparadoresPronostico_(horarios);
   ScriptApp.newTrigger('reelDiario').timeBased().everyDays(1).atHour(13).nearMinute(0).inTimezone(TZ).create();
   ScriptApp.newTrigger('avisarSinAprobadas').timeBased().everyDays(1).atHour(20).nearMinute(0).inTimezone(TZ).create();
-  Logger.log('Rutinas instaladas (hora de ' + TZ + '): pronóstico 5:45 (reintento 7:00), Reel diario 13:00, ' +
+  Logger.log('Rutinas instaladas (hora de ' + TZ + '): pronóstico a las ' + horarios.join(', ') + ', Reel diario 13:00, ' +
              'aviso 20:00 si no hay ideas aprobadas. Avisos a ' + correoAvisos_());
 }
 
-function despertarPronostico() { lanzarPronostico_('5:45'); }
-function reintentarPronostico() { lanzarPronostico_('7:00'); }
+/** Disparador diario (uno por horario). La franja es el horario configurado más cercano a la hora real. */
+function despertarPronostico() {
+  const ahora = new Date();
+  const min = Number(Utilities.formatDate(ahora, TZ, 'H')) * 60 + Number(Utilities.formatDate(ahora, TZ, 'm'));
+  let franja = Utilities.formatDate(ahora, TZ, 'HH:mm'), mejor = 999;
+  for (const h of horariosPronostico_()) {
+    const [hh, mm] = h.split(':').map(Number);
+    const d = Math.abs(hh * 60 + mm - min);
+    if (d < mejor && d <= 90) { mejor = d; franja = h; }
+  }
+  lanzarPronostico_(franja, false);
+}
 
-function lanzarPronostico_(cuando) {
+function lanzarPronostico_(cuando, esReintento) {
   const hoy = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
   try {
     const r = github_('POST', '/repos/' + REPO_PRONOSTICO + '/actions/workflows/' + WORKFLOW_PRONOSTICO + '/dispatches',
-                      { ref: 'main', inputs: { modo: 'normal' } });
+                      { ref: 'main', inputs: { modo: 'normal', franja: cuando } });
     if (r.codigo !== 204) throw new Error('GitHub respondió ' + r.codigo + ': ' + r.texto.slice(0, 200));
-    registrar_('pronostico', 'historia', 'lanzado', '', 'disparo de las ' + cuando);
+    registrar_('pronostico', 'historia', 'lanzado', '', (esReintento ? 'reintento de las ' : 'disparo de las ') + cuando);
+    PROPS.setProperty('PRON_ULTIMO', JSON.stringify({ fecha: hoy, franja: cuando, lanzado: new Date().toISOString(), reintento: !!esReintento }));
     // En 25 min revisa cómo terminó.
     ScriptApp.newTrigger('verificarPronostico').timeBased().after(25 * 60 * 1000).create();
   } catch (err) {
@@ -608,19 +675,25 @@ function lanzarPronostico_(cuando) {
   }
 }
 
-/** Disparador de un solo uso: mira la última corrida del día y anota el resultado. */
+/** Disparador de un solo uso: busca la corrida posterior al último lanzamiento y anota el resultado.
+ *  Si GitHub no la registró, relanza una vez; si falló, avisa. */
 function verificarPronostico() {
   for (const t of ScriptApp.getProjectTriggers()) {
     if (t.getHandlerFunction() === 'verificarPronostico') ScriptApp.deleteTrigger(t);
   }
   const hoy = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  let ultimo = null;
+  try { ultimo = JSON.parse(PROPS.getProperty('PRON_ULTIMO') || 'null'); } catch (_) {}
+  const franja = (ultimo && ultimo.franja) || '';
+  const desde = ultimo && ultimo.lanzado ? new Date(ultimo.lanzado).getTime() - 2 * 60 * 1000 : 0;
   try {
     const r = github_('GET', '/repos/' + REPO_PRONOSTICO + '/actions/workflows/' + WORKFLOW_PRONOSTICO +
                       '/runs?per_page=5&created=' + encodeURIComponent('>=' + hoy), null);
-    const corridas = (r.json && r.json.workflow_runs) || [];
+    const corridas = ((r.json && r.json.workflow_runs) || []).filter(c => new Date(c.created_at).getTime() >= desde);
     if (!corridas.length) {
-      registrar_('pronostico', 'historia', 'falló', '', 'GitHub no registra ninguna corrida hoy');
-      avisar_('[Creador IG] El pronóstico de ' + hoy + ' no corrió', 'Se lanzó pero GitHub no muestra la corrida. Revisa Actions.');
+      if (ultimo && !ultimo.reintento) { lanzarPronostico_(franja, true); return; }
+      registrar_('pronostico', 'historia', 'falló', '', 'GitHub no registra la corrida de las ' + franja + ' (ni el reintento)');
+      avisar_('[Creador IG] El pronóstico de las ' + franja + ' no corrió', 'Se lanzó dos veces y GitHub no muestra la corrida. Revisa Actions y el GITHUB_TOKEN.');
       return;
     }
     const ultima = corridas[0];
@@ -629,15 +702,26 @@ function verificarPronostico() {
       return;
     }
     if (ultima.conclusion === 'success') {
-      registrar_('pronostico', 'historia', 'publicado', ultima.html_url, '');
+      registrar_('pronostico', 'historia', 'publicado', ultima.html_url, 'corrida de las ' + franja);
     } else {
-      registrar_('pronostico', 'historia', 'falló', ultima.html_url, 'corrida terminó en ' + ultima.conclusion);
-      avisar_('[Creador IG] El pronóstico de ' + hoy + ' falló', 'La corrida terminó en "' + ultima.conclusion + '".\n' + ultima.html_url);
+      registrar_('pronostico', 'historia', 'falló', ultima.html_url, 'corrida de las ' + franja + ' terminó en ' + ultima.conclusion);
+      avisar_('[Creador IG] El pronóstico de las ' + franja + ' falló', 'La corrida terminó en "' + ultima.conclusion + '".\n' + ultima.html_url);
     }
   } catch (err) {
     registrar_('pronostico', 'historia', 'desconocido', '', 'no se pudo verificar: ' + err.message);
   }
 }
+
+// Voces de Gemini TTS disponibles para narrar. Las muestras viven en la app (docs/voces/<archivo>).
+const VOZ_INICIAL = 'Aoede';
+const VOCES = [
+  { id: 'Aoede',  nombre: 'Aoede',  genero: 'femenina',  rasgo: 'cálida y natural (la actual)', muestra: 'vozF_Aoede.mp3' },
+  { id: 'Zephyr', nombre: 'Zephyr', genero: 'femenina',  rasgo: 'clara y enérgica',             muestra: 'vozF_Zephyr.mp3' },
+  { id: 'Charon', nombre: 'Charon', genero: 'masculina', rasgo: 'grave y pausada',              muestra: 'voz_Charon.mp3' },
+  { id: 'Puck',   nombre: 'Puck',   genero: 'masculina', rasgo: 'joven y animada',              muestra: 'voz_Puck.mp3' },
+  { id: 'Fenrir', nombre: 'Fenrir', genero: 'masculina', rasgo: 'con fuerza',                   muestra: 'voz_Fenrir.mp3' },
+  { id: 'Orus',   nombre: 'Orus',   genero: 'masculina', rasgo: 'seria y firme',                muestra: 'voz_Orus.mp3' },
+];
 
 const COLUMNAS_EVENTOS = ['id', 'fecha', 'nombre', 'tipo', 'hora_inicio', 'hora_fin', 'zona', 'impacto', 'notas'];
 

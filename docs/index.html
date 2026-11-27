@@ -365,7 +365,7 @@ const EN_PROCESO = ["transcribiendo", "por_editar", "editando", "publicando"];
 const TITULOS = { ideas:["Ideas", ""], grabaciones:["Grabaciones", ""], publicar:["Publicar ahora", "foto o video, tal cual"], proyectos:["Proyectos automáticos", "qué hace cada uno"],
                   historial:["Historial", "qué se publicó y qué faltó"], eventos:["Eventos", "para el pronóstico"] };
 let IG_USUARIO = "";
-let ideas = [], proyectos = [], historial = [], eventos = [], filtro = "pendiente", sondeo = null, tabActual = "ideas";
+let ideas = [], proyectos = [], historial = [], eventos = [], horarios = [], voces = [], vozDefecto = "", filtro = "pendiente", sondeo = null, tabActual = "ideas";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const mmss = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
@@ -803,8 +803,8 @@ function pubPublicar() {
 // ---------- proyectos automáticos ----------
 async function cargarVistaProyectos() {
   try {
-    const [h, i, p] = await Promise.all([api("historial"), ideas.length ? ideas : api("ideas"), api("proyectos")]);
-    historial = h; ideas = i; proyectos = p;
+    const [h, i, p, hp, vz] = await Promise.all([api("historial"), ideas.length ? ideas : api("ideas"), api("proyectos"), api("horarios_pronostico"), api("voces")]);
+    historial = h; ideas = i; proyectos = p; horarios = hp.horarios || []; voces = vz.voces || []; vozDefecto = vz.defecto || "";
   } catch (e) { $("#proyectos-lista").innerHTML = `<p class="vacio">${esc(e.message)}</p>`; return; }
   const ultimo = (proy, tipo) => historial.find(r => r.proyecto === proy && (!tipo || r.tipo === tipo) && r.resultado !== "lanzado");
   const pinta = r => !r ? `<span class="espera">sin registro</span>` :
@@ -816,8 +816,12 @@ async function cargarVistaProyectos() {
   $("#proyectos-lista").innerHTML = `
     <div class="proyecto">
       <h3>Pronóstico de viajes SLP</h3>
-      <p class="que">Cada mañana calcula la demanda del día para Uber, Didi e InDriver con clima (Open-Meteo), gasolina (CRE), quincena, festivos y los eventos que registres aquí. Sin IA. Lo publica como <b>historia</b> en Instagram y en la página MÖÖnna.</p>
-      <div class="dato"><span>Cuándo</span><b>5:45 (reintento 7:00)</b></div>
+      <p class="que">A cada hora configurada calcula la demanda <b>de ahí en adelante</b> para Uber, Didi e InDriver con clima (Open-Meteo), gasolina (CRE), quincena, festivos y los eventos que registres aquí. Sin IA. Lo publica como <b>historia</b> en Instagram y en la página MÖÖnna.</p>
+      <div class="dato" style="flex-direction:column; align-items:stretch; gap:8px"><span>Horarios (hora de SLP; dispara con ±15 min)</span>
+        <div id="horarios-lista" style="display:flex; flex-wrap:wrap; gap:8px">${horarios.map(h => `<span class="chip" style="display:inline-flex; align-items:center; gap:6px; border:1.5px solid var(--line-fuerte); border-radius:999px; padding:4px 6px 4px 12px; font-weight:600">${esc(h)}<button class="sutil peligro" style="min-height:28px; height:28px; padding:0 6px; font-size:16px" onclick="quitarHorario('${esc(h)}', this)" aria-label="Quitar ${esc(h)}">×</button></span>`).join("")}</div>
+        <div style="display:flex; gap:8px; align-items:center"><input type="time" id="horario-nuevo" value="18:00" style="flex:1; border:1.5px solid var(--line-fuerte); border-radius:10px; padding:8px 10px; font-size:16px"><button class="secundario" onclick="agregarHorario(this)">Agregar</button></div>
+        <p class="nota" id="horarios-aviso" style="margin:0">Cada corrida publica una historia con lo que queda del día. Máximo 6.</p>
+      </div>
       <div class="dato"><span>Último resultado</span><b>${pinta(ultimo("pronostico"))}</b></div>
       <div class="dato"><span>Eventos registrados</span><b><a href="#" onclick="verTab('eventos');return false">ver / agregar</a></b></div>
     </div>
@@ -828,8 +832,51 @@ async function cargarVistaProyectos() {
       <div class="dato"><span>Ideas aprobadas en cola</span><b class="${aprobadas ? "ok" : "mal"}">${aprobadas}</b></div>
       <div class="dato"><span>Videos listos / publicados</span><b>${listos} / ${publicados}</b></div>
       <div class="dato"><span>Último resultado</span><b>${pinta(ultimo("reel"))}</b></div>
+      <div class="dato" style="flex-direction:column; align-items:stretch; gap:6px"><span>Voz de la narración (aplica a lo que se narre desde ahora)</span>
+        <div id="voces-lista" style="display:flex; flex-direction:column; gap:4px">${voces.map(v => `
+          <label style="display:flex; align-items:center; gap:10px; min-height:44px; cursor:pointer">
+            <input type="radio" name="voz" value="${esc(v.id)}" ${v.id === vozDefecto ? "checked" : ""} onchange="elegirVoz('${esc(v.id)}')" style="width:20px; height:20px; accent-color:var(--blue-700)">
+            <span style="flex:1"><b>${esc(v.nombre)}</b> <small style="color:var(--sutil)">· ${esc(v.genero)} · ${esc(v.rasgo)}</small></span>
+            <button class="sutil" style="min-height:40px; height:40px; padding:0 10px" onclick="oirVoz('${esc(v.muestra)}', this)" aria-label="Escuchar ${esc(v.nombre)}">▶ oír</button>
+          </label>`).join("")}</div>
+        <p class="nota" id="voz-aviso" style="margin:0"></p>
+      </div>
       <div class="acciones"><button class="secundario" onclick="verTab('ideas'); filtro='pendiente'; pintar()">Aprobar ideas</button></div>
     </div>`;
+}
+
+// ---------- horarios del pronóstico ----------
+async function guardarHorarios(lista, btn) {
+  if (btn) btn.disabled = true;
+  try {
+    const r = await api("horarios_pronostico_guardar", { horarios: lista });
+    horarios = r.horarios; toast("Horarios guardados: " + horarios.join(", "));
+    cargarVistaProyectos();
+  } catch (e) { $("#horarios-aviso").textContent = e.message; if (btn) btn.disabled = false; }
+}
+function agregarHorario(btn) {
+  const h = $("#horario-nuevo").value;
+  if (!h) { $("#horarios-aviso").textContent = "Elige una hora."; return; }
+  if (horarios.includes(h)) { $("#horarios-aviso").textContent = "Esa hora ya está."; return; }
+  guardarHorarios([...horarios, h], btn);
+}
+function quitarHorario(h, btn) {
+  if (horarios.length <= 1) { $("#horarios-aviso").textContent = "Deja al menos un horario."; return; }
+  guardarHorarios(horarios.filter(x => x !== h), btn); // reversible: se vuelve a agregar en un toque
+}
+
+// ---------- voz de la narración ----------
+let reproductorVoz = null;
+function oirVoz(archivo, btn) {
+  if (reproductorVoz) { reproductorVoz.pause(); reproductorVoz = null; document.querySelectorAll("#voces-lista button").forEach(b => b.textContent = "▶ oír"); if (btn.dataset.sonando) { delete btn.dataset.sonando; return; } }
+  document.querySelectorAll("#voces-lista button").forEach(b => delete b.dataset.sonando);
+  reproductorVoz = new Audio("voces/" + archivo); btn.textContent = "■ parar"; btn.dataset.sonando = "1";
+  reproductorVoz.onended = () => { btn.textContent = "▶ oír"; delete btn.dataset.sonando; reproductorVoz = null; };
+  reproductorVoz.play().catch(() => { btn.textContent = "▶ oír"; $("#voz-aviso").textContent = "No se pudo reproducir la muestra."; });
+}
+async function elegirVoz(id) {
+  try { const r = await api("voz_guardar", { voz: id }); vozDefecto = r.defecto; toast("Voz guardada: " + id + ". Se usa en lo que se narre desde ahora."); }
+  catch (e) { $("#voz-aviso").textContent = e.message; }
 }
 
 // ---------- historial ----------
