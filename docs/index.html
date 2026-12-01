@@ -51,7 +51,25 @@
   #menu .cab { display:flex; align-items:center; gap:12px; padding:0 22px 18px; border-bottom:1px solid var(--line); }
   #menu .cab .nombre { font-weight:300; font-size:20px; color:var(--texto); }
   #menu .cab .app { font-size:9px; color:var(--sutil); letter-spacing:.4em; text-transform:uppercase; }
-  #menu nav { display:flex; flex-direction:column; padding:10px 0; }
+  #menu nav { display:flex; flex-direction:column; padding:10px 0; flex:1; min-height:0; overflow-y:auto; }
+  #menu nav .grupo { padding:16px 22px 6px; font-size:11px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; color:#47709F; display:flex; align-items:center; gap:8px; }
+  #menu nav .grupo.savia { color:#61752A; border-top:1px solid var(--line); margin-top:8px; }
+  #menu nav .grupo small { margin-left:auto; font-weight:500; letter-spacing:0; text-transform:none; color:var(--sutil); }
+  #menu nav button[data-cuenta="savia"].activo { background:#F6F7F0; color:#4A5424; }
+
+  /* Cuenta Comunidad Savia: misma app, paleta olivo de Savia para que se note en qué cuenta se publica */
+  body.cuenta-savia {
+    --blue-100:#EEF1DE; --blue-200:#E3E8C3; --blue-300:#C9D29A; --blue-400:#9FB061; --blue-700:#61752A; --blue-900:#333A17;
+    --bg-suave:#F6F7F0; --ink:#333A17; --texto:#61752A; --sutil:#686D55; --line:#E9EBDD; --line-fuerte:#D4D7C0;
+    --primario:#4A5424; --secundario:#61752A; --seg-bg:#E3E8C3; --sombra:0 1px 3px rgba(51,58,23,.12);
+  }
+  body.cuenta-savia .iso-moonna, body:not(.cuenta-savia) .iso-savia { display:none; }
+
+  /* Esqueleto de carga (en lugar de un "Cargando…") */
+  .esq { height:92px; margin:16px 20px 0; border-radius:14px; background:var(--line); animation:esq 1.1s ease-in-out infinite alternate; }
+  .esq:nth-child(2) { animation-delay:.15s; } .esq:nth-child(3) { animation-delay:.3s; }
+  @keyframes esq { from { opacity:.45; } to { opacity:1; } }
+  @media (prefers-reduced-motion: reduce) { .esq { animation:none; } }
   #menu nav button { border:0; background:none; text-align:left; padding:13px 22px; font-size:17px; color:var(--ink); display:flex; align-items:center; gap:14px; }
   #menu nav button.activo { background:var(--bg-suave); font-weight:600; color:var(--blue-700); }
   #menu nav button small { margin-left:auto; color:var(--sutil); font-size:12px; }
@@ -196,24 +214,35 @@
     <div><div class="nombre">MÖÖnna</div><div class="app">Creador IG</div></div>
   </div>
   <nav id="nav">
-    <button data-tab="ideas">Ideas <small id="n-ideas"></small></button>
-    <button data-tab="grabaciones">Grabaciones <small id="n-grab"></small></button>
-    <button data-tab="publicar">Publicar ahora</button>
-    <button data-tab="proyectos">Proyectos automáticos</button>
-    <button data-tab="historial">Historial de publicaciones</button>
-    <button data-tab="eventos">Eventos de la ciudad</button>
+    <div class="grupo">MÖÖnna</div>
+    <button data-cuenta="moonna" data-tab="ideas">Ideas <small></small></button>
+    <button data-cuenta="moonna" data-tab="grabaciones">Grabaciones <small></small></button>
+    <button data-cuenta="moonna" data-tab="publicar">Publicar ahora</button>
+    <button data-cuenta="moonna" data-tab="proyectos">Proyectos automáticos</button>
+    <button data-cuenta="moonna" data-tab="historial">Historial de publicaciones</button>
+    <button data-cuenta="moonna" data-tab="eventos">Eventos de la ciudad</button>
+    <div class="grupo savia">Comunidad Savia</div>
+    <button data-cuenta="savia" data-tab="ideas">Ideas <small></small></button>
+    <button data-cuenta="savia" data-tab="grabaciones">Grabaciones <small></small></button>
+    <button data-cuenta="savia" data-tab="publicar">Publicar ahora</button>
+    <button data-cuenta="savia" data-tab="proyectos">Reel diario</button>
+    <button data-cuenta="savia" data-tab="historial">Historial de publicaciones</button>
   </nav>
   <div class="pie">SOFTWARE BY MÖÖNA TECHNOLOGIES</div>
 </aside>
 
 <header>
   <div class="marca">
-    <svg width="30" height="24" viewBox="0 0 76 60" aria-hidden="true">
+    <svg class="iso-moonna" width="30" height="24" viewBox="0 0 76 60" aria-hidden="true">
       <path d="M 38 15.7 A 15 15 0 0 1 38 44.3 A 15 15 0 0 1 38 15.7 Z" fill="#AFCFEE"></path>
       <circle cx="28" cy="30" r="15" fill="none" stroke="#47709F" stroke-width="2.6"></circle>
       <circle cx="48" cy="30" r="15" fill="none" stroke="#47709F" stroke-width="2.6"></circle>
     </svg>
-    <div class="lockup"><span class="nombre">MÖÖnna</span><span class="app">Creador IG</span></div>
+    <svg class="iso-savia" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M20.5 3.5C12 3.2 5.6 7.8 4.6 16.2c-.2 1.6.6 2.8 2.2 2.6C15.6 17.6 20.6 12 20.5 3.5z" fill="#E3E8C3" stroke="#61752A" stroke-width="1.3" stroke-linejoin="round"></path>
+      <path d="M6.8 17.4C9 13.2 12.6 9.6 17.4 6.9" stroke="#61752A" stroke-width="1.3" fill="none" stroke-linecap="round"></path>
+    </svg>
+    <div class="lockup"><span class="nombre" id="marca-nombre">MÖÖnna</span><span class="app">Creador IG</span></div>
     <button class="icono menu" onclick="abrirMenu()" aria-label="Menú" title="Menú">⋯</button>
     <button class="icono" id="btn-recargar" onclick="recargar()" aria-label="Actualizar" title="Actualizar">↻</button>
   </div>
@@ -301,13 +330,13 @@
 
   <!-- ===== Proyectos automáticos ===== -->
   <section id="tab-proyectos" class="oculto">
-    <div id="proyectos-lista"><p class="vacio">Cargando…</p></div>
+    <div id="proyectos-lista"><div class="esq"></div><div class="esq"></div><div class="esq"></div></div>
   </section>
 
   <!-- ===== Historial ===== -->
   <section id="tab-historial" class="oculto">
     <p class="nota" style="padding:14px 20px 0">Una línea por intento. Si un día no aparece una línea, ese día no se intentó.</p>
-    <div id="historial-lista"><p class="vacio">Cargando…</p></div>
+    <div id="historial-lista"><div class="esq"></div><div class="esq"></div><div class="esq"></div></div>
   </section>
 
   <!-- ===== Eventos ===== -->
@@ -367,6 +396,21 @@ const ESTADOS = { transcribiendo:"Transcribiendo…", transcrito:"Transcrito", e
 const EN_PROCESO = ["transcribiendo", "por_editar", "editando", "publicando"];
 const TITULOS = { ideas:["Ideas", ""], grabaciones:["Grabaciones", ""], publicar:["Publicar ahora", "foto o video, tal cual"], proyectos:["Proyectos automáticos", "qué hace cada uno"],
                   historial:["Historial", "qué se publicó y qué faltó"], eventos:["Eventos", "para el pronóstico"] };
+// Cuentas de Instagram que maneja la app. Cada una tiene sus ideas, grabaciones, historial y su Instagram;
+// la cuenta activa viaja en cada llamada al backend (parámetro `cuenta`).
+const CUENTAS = {
+  moonna: { nombre:"MÖÖnna",
+            tema:"Tema opcional: IA en restaurantes, una anécdota, tendencia…",
+            guion:"Escribe como hablas. Ejemplo: Este video lo armó un sistema que hice yo, sin tocar nada. Y la primera versión fue un desastre…",
+            desc:"Ej.: la pantalla del sistema publicando solo" },
+  savia:  { nombre:"Comunidad Savia",
+            tema:"Tema opcional: cobrar la consulta, el primer paciente, referir a un colega…",
+            guion:"Escribe como hablas. Ejemplo: Nadie te dijo en la carrera cómo cobrar una consulta. A mí me tomó dos años decir el precio sin bajar la mirada…",
+            desc:"Ej.: el escritorio del consultorio antes de la primera cita" },
+};
+let CUENTA = "moonna";
+try { const c = localStorage.getItem("cuenta"); if (CUENTAS[c]) CUENTA = c; } catch {}
+const ESQ = `<div class="esq"></div><div class="esq"></div><div class="esq"></div>`;
 let IG_USUARIO = "";
 let ideas = [], proyectos = [], historial = [], eventos = [], horarios = [], voces = [], vozDefecto = "", filtro = "pendiente", sondeo = null, tabActual = "ideas";
 const $ = s => document.querySelector(s);
@@ -377,6 +421,7 @@ const hoyISO = () => { const d = new Date(); return `${d.getFullYear()}-${String
 // ---------- avisos y confirmaciones dentro de la app (nunca alert/confirm nativos) ----------
 let toastTimer = null;
 function toast(msg, error = false) {
+  if (!msg) return; // respuesta descartada (por ejemplo, llegó después de cambiar de cuenta)
   const t = $("#toast"); t.textContent = msg; t.className = "visible" + (error ? " error" : "");
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = "", error ? 5000 : 2600);
 }
@@ -420,6 +465,8 @@ async function api(accion, cuerpo, params = {}) {
   const url = new URL(CFG.url);
   url.searchParams.set("token", CFG.token);
   url.searchParams.set("accion", accion);
+  const cuentaPedida = CUENTA;
+  url.searchParams.set("cuenta", cuentaPedida);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
   // POST como text/plain: Apps Script no contesta preflights CORS.
   const r = cuerpo
@@ -427,6 +474,8 @@ async function api(accion, cuerpo, params = {}) {
     : await fetch(url);
   let d;
   try { d = await r.json(); } catch { throw new Error("El backend no respondió. Revisa tu conexión."); }
+  // Si mientras tanto se cambió de cuenta, esta respuesta es de la otra: se descarta sin pintar nada.
+  if (cuentaPedida !== CUENTA) throw new Error("");
   if (d && d.error) throw new Error(d.error);
   return d;
 }
@@ -454,12 +503,47 @@ $("#cfg-guardar").onclick = async () => {
 // ---------- menú y secciones ----------
 function abrirMenu() { document.body.classList.add("menu-abierto"); }
 function cerrarMenu() { document.body.classList.remove("menu-abierto"); }
-document.querySelectorAll("#nav button").forEach(b => b.onclick = () => { verTab(b.dataset.tab); cerrarMenu(); });
+document.querySelectorAll("#nav button").forEach(b => b.onclick = () => { ir(b.dataset.cuenta, b.dataset.tab); cerrarMenu(); });
+
+// Texto pequeño junto a una opción del menú (solo en el apartado de la cuenta activa).
+function contador(tab, texto) {
+  const s = document.querySelector(`#nav button[data-cuenta="${CUENTA}"][data-tab="${tab}"] small`);
+  if (s) s.textContent = texto;
+}
+// Pinta lo que depende de la cuenta activa: colores, nombre en el encabezado y ejemplos de los campos.
+function aplicarCuenta() {
+  const c = CUENTAS[CUENTA];
+  document.body.classList.toggle("cuenta-savia", CUENTA === "savia");
+  $("#marca-nombre").textContent = c.nombre;
+  $("#tema").placeholder = c.tema; $("#guion-texto").placeholder = c.guion; $("#pub-desc").placeholder = c.desc;
+}
+// Cambia de cuenta (si hace falta) y abre la sección. Al cambiar se vacía todo lo de la cuenta anterior,
+// incluido el archivo elegido en "Publicar ahora", para que nada salga en la cuenta equivocada.
+function ir(cuenta, tab) {
+  if (CUENTAS[cuenta] && cuenta !== CUENTA) {
+    CUENTA = cuenta; try { localStorage.setItem("cuenta", cuenta); } catch {}
+    ideas = []; proyectos = []; historial = []; IG_USUARIO = ""; filtro = "pendiente"; clearTimeout(sondeo);
+    document.querySelectorAll("#tab-ideas .filtros button").forEach(x => x.classList.toggle("activo", x.dataset.f === filtro));
+    $("#lista").innerHTML = ESQ; $("#grabaciones").innerHTML = ESQ; $("#proyectos-lista").innerHTML = ESQ; $("#historial-lista").innerHTML = ESQ;
+    $("#aviso").textContent = ""; $("#tema").value = "";
+    pubLimpiar();
+    aplicarCuenta();
+    api("ping").then(p => { IG_USUARIO = p.instagram || ""; if (tabActual === "publicar") prepararPublicar(); }).catch(() => {});
+    toast("Estás en " + CUENTAS[cuenta].nombre + ".");
+  }
+  verTab(tab === "eventos" && CUENTA !== "moonna" ? "ideas" : tab);
+}
+// Mensaje cuando la cuenta activa aún no tiene Instagram conectado.
+function sinInstagram() {
+  toast(CUENTA === "moonna" ? "Instagram todavía no está conectado."
+    : "El Instagram de " + CUENTAS[CUENTA].nombre + " todavía no está conectado. Los pasos están en Reel diario.", true);
+}
 function verTab(t) {
   tabActual = t;
-  document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("activo", x.dataset.tab === t));
+  document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("activo", x.dataset.tab === t && x.dataset.cuenta === CUENTA));
   document.querySelectorAll("main > section").forEach(s => s.classList.toggle("oculto", s.id !== "tab-" + t));
-  $("#titulo-seccion").textContent = TITULOS[t][0]; $("#sub-seccion").textContent = TITULOS[t][1];
+  const titulo = t === "proyectos" && CUENTA !== "moonna" ? ["Reel diario", "qué hace y cómo va"] : TITULOS[t];
+  $("#titulo-seccion").textContent = titulo[0]; $("#sub-seccion").textContent = titulo[1];
   try { localStorage.setItem("tab", t); } catch {}
   ({ ideas: cargar, grabaciones: cargarProyectos, publicar: prepararPublicar, proyectos: cargarVistaProyectos, historial: cargarHistorial, eventos: cargarEventos })[t]();
 }
@@ -467,7 +551,7 @@ function verTab(t) {
 // ---------- ideas ----------
 async function cargar() {
   try { ideas = await api("ideas"); } catch (e) { $("#aviso").textContent = e.message; return; }
-  $("#n-ideas").textContent = (ideas.filter(i => i.estado === "aprobada").length || "") && `${ideas.filter(i => i.estado === "aprobada").length} aprobadas`;
+  contador("ideas", (ideas.filter(i => i.estado === "aprobada").length || "") && `${ideas.filter(i => i.estado === "aprobada").length} aprobadas`);
   pintar();
 }
 
@@ -662,7 +746,7 @@ $("#btn-cerrar").onclick = () => { if (grabando) detener(); $("#dlg").close(); }
 async function cargarProyectos() {
   try { proyectos = await api("proyectos"); } catch (e) { $("#grabaciones").innerHTML = `<p class="vacio">${esc(e.message)}</p>`; return; }
   const listos = proyectos.filter(p => p.estado === "listo").length;
-  $("#n-grab").textContent = listos ? `${listos} listos` : "";
+  contador("grabaciones", listos ? `${listos} listos` : "");
   $("#grabaciones").innerHTML = proyectos.length ? proyectos.map(p => `
     <article class="tarjeta" id="p-${p.id}">
       <div class="meta">
@@ -718,7 +802,7 @@ async function guardarCaption(id, el) {
 }
 
 async function publicar(id, btn) {
-  if (!IG_USUARIO) { toast("Instagram todavía no está conectado.", true); return; }
+  if (!IG_USUARIO) { sinInstagram(); return; }
   const cap = document.getElementById("cap-" + id);
   if (cap) await guardarCaption(id, cap);
   confirmarEn(btn, `¿Publicar este Reel en @${IG_USUARIO}? Sale de inmediato.`, "Sí, publicar", async () => {
@@ -728,7 +812,7 @@ async function publicar(id, btn) {
 }
 
 function publicarHistoria(id, btn) {
-  if (!IG_USUARIO) { toast("Instagram todavía no está conectado.", true); return; }
+  if (!IG_USUARIO) { sinInstagram(); return; }
   confirmarEn(btn, `¿Subir este video como historia en @${IG_USUARIO}? Dura 24 horas.`, "Sí, subir historia", async () => {
     try { await api("publicar_historia", { id }); toast("Historia enviada; tarda 1 a 3 minutos."); } catch (e) { toast(e.message, true); }
     cargarProyectos();
@@ -754,8 +838,20 @@ function borrarProyecto(id, btn) {
 // ---------- publicar ahora ----------
 let pubArchivo = null, pubTipo = "post";
 function prepararPublicar() {
-  $("#pub-cuenta").textContent = IG_USUARIO || "tu cuenta";
-  if (!IG_USUARIO) api("ping").then(p => { IG_USUARIO = p.instagram || ""; $("#pub-cuenta").textContent = IG_USUARIO || "tu cuenta"; }).catch(() => {});
+  const pinta = () => {
+    $("#pub-cuenta").textContent = IG_USUARIO || "la cuenta de " + CUENTAS[CUENTA].nombre;
+    if (!IG_USUARIO && CUENTA !== "moonna" && !pubArchivo) $("#pub-aviso").textContent = "Esta cuenta todavía no está conectada a Instagram: aún no se puede publicar desde aquí. Los pasos están en el menú → Comunidad Savia → Reel diario.";
+  };
+  pinta();
+  if (!IG_USUARIO) api("ping").then(p => { IG_USUARIO = p.instagram || ""; pinta(); }).catch(() => {});
+}
+// Deja "Publicar ahora" como recién abierto (después de publicar y al cambiar de cuenta).
+function pubLimpiar() {
+  pubArchivo = null; $("#pub-archivo").value = ""; $("#pub-caption").value = ""; $("#pub-desc").value = ""; $("#pub-previa").classList.add("oculto"); $("#pub-previa").innerHTML = "";
+  pubTags = []; $("#pub-tags").classList.add("oculto"); $("#pub-tags").innerHTML = ""; $("#pub-tags-nota").textContent = "";
+  $("#pub-etiqueta").textContent = "Elegir foto o video";
+  $("#pub-acciones").innerHTML = `<button class="primario" id="pub-boton" style="width:100%" onclick="pubPublicar()" disabled>Publicar</button>`; pubElegirTipo("post");
+  $("#pub-aviso").textContent = "Fotos: JPG, PNG o HEIC (se convierte sola). Videos: hasta 40 MB, mejor vertical 9:16.";
 }
 function pubElegirTipo(t) {
   pubTipo = t;
@@ -834,7 +930,7 @@ function pintarTags() {
 
 function pubPublicar() {
   if (!pubArchivo) return;
-  if (!IG_USUARIO) { toast("Instagram todavía no está conectado.", true); return; }
+  if (!IG_USUARIO) { sinInstagram(); return; }
   const que = { post:"como post", reel:"como Reel", historia:"como historia (dura 24 h)" }[pubTipo];
   confirmarEn($("#pub-boton"), `¿Publicar “${pubArchivo.name}” ${que} en @${IG_USUARIO}? Sale de inmediato.`, "Sí, publicar", async () => {
     $("#pub-aviso").textContent = "Subiendo… no cierres la app.";
@@ -842,10 +938,7 @@ function pubPublicar() {
       await api("publicar_manual", { nombre: pubArchivo.name, mime: pubArchivo.type, tipo: pubTipo,
                                      caption: pubTipo === "historia" ? "" : $("#pub-caption").value, base64: await aBase64(pubArchivo) });
       toast("Enviado a Instagram; tarda 1 a 3 minutos.");
-      pubArchivo = null; $("#pub-archivo").value = ""; $("#pub-caption").value = ""; $("#pub-desc").value = ""; $("#pub-previa").classList.add("oculto"); $("#pub-previa").innerHTML = "";
-      pubTags = []; $("#pub-tags").classList.add("oculto"); $("#pub-tags").innerHTML = ""; $("#pub-tags-nota").textContent = "";
-      $("#pub-etiqueta").textContent = "Elegir foto o video";
-      $("#pub-acciones").innerHTML = `<button class="primario" id="pub-boton" style="width:100%" onclick="pubPublicar()" disabled>Publicar</button>`; pubElegirTipo("post");
+      pubLimpiar();
       verTab("grabaciones");
     } catch (e) {
       $("#pub-aviso").textContent = e.message;
@@ -857,8 +950,8 @@ function pubPublicar() {
 // ---------- proyectos automáticos ----------
 async function cargarVistaProyectos() {
   try {
-    const [h, i, p, hp, vz] = await Promise.all([api("historial"), ideas.length ? ideas : api("ideas"), api("proyectos"), api("horarios_pronostico"), api("voces")]);
-    historial = h; ideas = i; proyectos = p; horarios = hp.horarios || []; voces = vz.voces || []; vozDefecto = vz.defecto || "";
+    const [h, i, p, hp, vz, pg] = await Promise.all([api("historial"), ideas.length ? ideas : api("ideas"), api("proyectos"), api("horarios_pronostico"), api("voces"), api("ping")]);
+    historial = h; ideas = i; proyectos = p; horarios = hp.horarios || []; voces = vz.voces || []; vozDefecto = vz.defecto || ""; IG_USUARIO = pg.instagram || "";
   } catch (e) { $("#proyectos-lista").innerHTML = `<p class="vacio">${esc(e.message)}</p>`; return; }
   const ultimo = (proy, tipo) => historial.find(r => r.proyecto === proy && (!tipo || r.tipo === tipo) && r.resultado !== "lanzado");
   const pinta = r => !r ? `<span class="espera">sin registro</span>` :
@@ -867,7 +960,22 @@ async function cargarVistaProyectos() {
   const aprobadas = ideas.filter(x => x.estado === "aprobada").length;
   const listos = proyectos.filter(x => x.estado === "listo").length;
   const publicados = proyectos.filter(x => x.estado === "publicado").length;
-  $("#proyectos-lista").innerHTML = `
+  // En Comunidad Savia lo primero es saber si ya se puede publicar: la conexión con Instagram va arriba.
+  const conexion = CUENTA === "moonna" ? "" : IG_USUARIO ? `
+    <div class="proyecto">
+      <h3>Instagram conectado</h3>
+      <p class="que">Lo que apruebes y publiques en este apartado sale en <b>@${esc(IG_USUARIO)}</b>. Nada de aquí se publica en la cuenta de MÖÖnna.</p>
+    </div>` : `
+    <div class="proyecto">
+      <h3>Falta conectar el Instagram</h3>
+      <p class="que">Ya puedes pedir ideas, narrarlas y armar videos de Comunidad Savia: quedan listos para descargar. Para que la app publique sola faltan estos pasos, una sola vez:</p>
+      <div class="dato"><span>1</span><b style="text-align:right">Crea la cuenta de Instagram de la comunidad en tu teléfono y pásala a profesional</b></div>
+      <div class="dato"><span>2</span><b style="text-align:right">Crea su página de Facebook y vincúlala a esa cuenta</b></div>
+      <div class="dato"><span>3</span><b style="text-align:right">Genera el token en el Explorador de la API Graph marcando esa página y guárdalo como META_TOKEN_CORTO en Propiedades del script</b></div>
+      <div class="dato"><span>4</span><b style="text-align:right">En Apps Script ejecuta la función conectarInstagramSavia</b></div>
+      <p class="nota">Mientras no esté conectada, el Reel diario de esta cuenta no corre y no te llegan correos de ella.</p>
+    </div>`;
+  const pronostico = CUENTA !== "moonna" ? "" : `
     <div class="proyecto">
       <h3>Pronóstico de viajes SLP</h3>
       <p class="que">A cada hora configurada calcula la demanda <b>de ahí en adelante</b> para Uber, Didi e InDriver con clima (Open-Meteo), gasolina (CRE), quincena, festivos y los eventos que registres aquí. Sin IA. Lo publica como <b>historia</b> en Instagram y en la página MÖÖnna.</p>
@@ -878,11 +986,12 @@ async function cargarVistaProyectos() {
       </div>
       <div class="dato"><span>Último resultado</span><b>${pinta(ultimo("pronostico"))}</b></div>
       <div class="dato"><span>Eventos registrados</span><b><a href="#" onclick="verTab('eventos');return false">ver / agregar</a></b></div>
-    </div>
+    </div>`;
+  $("#proyectos-lista").innerHTML = conexion + pronostico + `
     <div class="proyecto">
       <h3>Reel diario</h3>
-      <p class="que">Cada día a las 13:00 toma la idea aprobada más antigua, la narra con voz IA, arma el video y lo publica como <b>post</b> y como <b>historia</b>. Si no hay ideas aprobadas, no publica y lo deja anotado.</p>
-      <div class="dato"><span>Cuándo</span><b>13:00</b></div>
+      <p class="que">Cada día a las 13:00 toma la idea aprobada más antigua de ${esc(CUENTAS[CUENTA].nombre)}, la narra con voz IA, arma el video y lo publica como <b>post</b> y como <b>historia</b>${IG_USUARIO ? ` en @${esc(IG_USUARIO)}` : ""}. Si no hay ideas aprobadas, no publica y lo deja anotado.</p>
+      <div class="dato"><span>Cuándo</span><b>${CUENTA !== "moonna" && !IG_USUARIO ? `<span class="espera">en pausa hasta conectar Instagram</span>` : "13:00"}</b></div>
       <div class="dato"><span>Ideas aprobadas en cola</span><b class="${aprobadas ? "ok" : "mal"}">${aprobadas}</b></div>
       <div class="dato"><span>Videos listos / publicados</span><b>${listos} / ${publicados}</b></div>
       <div class="dato"><span>Último resultado</span><b>${pinta(ultimo("reel"))}</b></div>
@@ -936,7 +1045,7 @@ async function elegirVoz(id) {
 // ---------- historial ----------
 async function cargarHistorial() {
   try { historial = await api("historial"); } catch (e) { $("#historial-lista").innerHTML = `<p class="vacio">${esc(e.message)}</p>`; return; }
-  if (!historial.length) { $("#historial-lista").innerHTML = `<p class="vacio">Todavía no hay publicaciones registradas.<br>Las primeras líneas aparecen con el pronóstico de mañana a las 6:00.</p>`; return; }
+  if (!historial.length) { $("#historial-lista").innerHTML = `<p class="vacio">Todavía no hay publicaciones registradas.<br>${CUENTA === "moonna" ? "Las primeras líneas aparecen con el pronóstico de mañana a las 6:00." : "Aparecen cuando publiques desde “Publicar ahora” o cuando corra el Reel diario de esta cuenta."}</p>`; return; }
   const porDia = {};
   for (const r of historial) (porDia[r.fecha] = porDia[r.fecha] || []).push(r);
   const dias = Object.keys(porDia).sort().reverse();
@@ -991,8 +1100,9 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && CF
 
 // ---------- arranque ----------
 if (CFG) {
+  aplicarCuenta();
   let t = "ideas"; try { t = localStorage.getItem("tab") || "ideas"; } catch {}
-  verTab(TITULOS[t] ? t : "ideas");
+  verTab(TITULOS[t] && !(t === "eventos" && CUENTA !== "moonna") ? t : "ideas");
   api("ping").then(p => { IG_USUARIO = p.instagram || ""; }).catch(() => {});
 } else mostrarConfig();
 </script>

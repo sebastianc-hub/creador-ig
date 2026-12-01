@@ -19,13 +19,82 @@ const TZ = 'America/Mexico_City';
 const MODELOS = ['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-flash-lite-latest'];
 
 const COLUMNAS = {
-  ideas: ['id', 'creada', 'estado', 'titulo', 'pilar', 'gancho', 'guion', 'duracion_seg', 'estilo', 'visuales', 'por_que_funciona'],
+  ideas: ['id', 'creada', 'estado', 'titulo', 'pilar', 'gancho', 'guion', 'duracion_seg', 'estilo', 'visuales', 'por_que_funciona', 'cuenta'],
   proyectos: ['id', 'creado', 'estado', 'idea_id', 'titulo', 'estilo', 'guion', 'archivo_id', 'mime', 'nombre_archivo', 'duracion', 'texto', 'error',
               'video_id', 'caption', 'visuales', 'gancho',
               'ig_container', 'ig_media_id', 'permalink', 'publicado_en',
               'narrar', 'voz',
-              'origen', 'intentos', 'historia', 'ig_historia_container', 'ig_historia_id', 'media_tipo'],
+              'origen', 'intentos', 'historia', 'ig_historia_container', 'ig_historia_id', 'media_tipo', 'cuenta'],
 };
+
+// ============================================================
+// Cuentas (una app, varios perfiles de Instagram)
+// ============================================================
+//
+// Cada cuenta tiene su perfil de marca (una pestaña de la hoja), su Instagram (propiedades del script
+// con sufijo) y su cola de ideas y grabaciones (columna `cuenta`; vacía = moonna, lo anterior a diciembre 2026).
+// Para agregar otra cuenta: una entrada aquí, su perfil inicial y un apartado en el menú de la app.
+const CUENTAS = {
+  moonna: {
+    nombre: 'MÖÖnna', hoja: 'marca', sufijo: '',
+    pistas: 'MÖÖnna, automatizar, IA, bot, DM',
+    reglas: '',
+    hashtags: '"amplio" (2 o 3: mucho volumen, como automatizacion, inteligenciaartificial, emprendedoresmx), ' +
+      '"tema" (4 o 5: específicos de lo que muestra la publicación, donde hay menos competencia y llega a quien sí busca eso), ' +
+      '"local" (1 o 2: ciudad o país, como sanluispotosi, mexico, pymesmx) y "marca" (1: moonna). ',
+  },
+  savia: {
+    nombre: 'Comunidad Savia', hoja: 'marca_savia', sufijo: '_SAVIA',
+    pistas: 'Comunidad Savia, Savia, nutrióloga, nutriólogo, consultorio, cédula, San Luis Potosí, colegas, referidos',
+    // Cuenta de salud: estas reglas van siempre, aunque alguien las borre del perfil editable.
+    reglas: '\n\nREGLAS FIJAS DE ESTA CUENTA (comunidad de profesionales de la salud; mandan sobre todo lo anterior):\n' +
+      '- Le hablas a profesionales de la salud, de colega a colega. Nunca das consejo clínico al público: ni dietas, ' +
+      'ni porciones, ni suplementos, ni dosis, ni diagnósticos, ni "qué comer para".\n' +
+      '- Nunca prometes pacientes, ingresos ni resultados, y nunca inventas miembros, cifras, testimonios ni casos.\n' +
+      '- No nombras a otras plataformas ni directorios por su marca; se dice "los directorios de paga".\n' +
+      '- Nada de fotos de antes y después, ni datos de pacientes, ni casos reconocibles.\n' +
+      '- Usa solo los pilares y series de ESTE perfil; ignora ejemplos de series de otras cuentas.',
+    hashtags: '"amplio" (2 o 3: mucho volumen, como nutriologos, profesionalesdelasalud, consultorio), ' +
+      '"tema" (4 o 5: específicos de lo que muestra la publicación, donde hay menos competencia y llega a quien sí busca eso), ' +
+      '"local" (1 o 2: sanluispotosi, slp, saludslp) y "marca" (1: comunidadsavia). ',
+  },
+};
+
+/** La hoja se creó antes de que existieran las cuentas: la primera llamada después de publicar esta versión
+ *  agrega la columna `cuenta` donde falta. Se anota en una propiedad para no revisar la hoja en cada llamada. */
+const ESQUEMA = '2';
+function asegurarEsquema_() {
+  if (PROPS.getProperty('ESQUEMA') === ESQUEMA) return;
+  asegurarColumnas_();
+  asegurarHojaPublicaciones_();
+  PROPS.setProperty('ESQUEMA', ESQUEMA);
+}
+
+/** Normaliza el nombre de la cuenta; vacío o desconocido = moonna (así lo viejo sigue funcionando). */
+function cuenta_(c) {
+  c = String(c || '').toLowerCase().trim();
+  return CUENTAS[c] ? c : 'moonna';
+}
+
+function deCuenta_(filas, cta) {
+  return filas.filter(x => cuenta_(x.cuenta) === cta);
+}
+
+/** Credenciales de Instagram de una cuenta (propiedades del script; nunca en el código ni en la hoja). */
+function ig_(c) {
+  const s = CUENTAS[cuenta_(c)].sufijo;
+  return { id: PROPS.getProperty('IG_USER_ID' + s) || '', token: PROPS.getProperty('IG_TOKEN' + s) || '',
+           usuario: PROPS.getProperty('IG_USERNAME' + s) || '' };
+}
+
+/** Las rutinas automáticas (Reel diario y sus avisos) solo corren en cuentas con Instagram conectado. */
+function cuentasActivas_() {
+  return Object.keys(CUENTAS).filter(c => c === 'moonna' || !!ig_(c).token);
+}
+
+function vozDefecto_(c) {
+  return PROPS.getProperty('VOZ_DEFAULT' + CUENTAS[cuenta_(c)].sufijo) || PROPS.getProperty('VOZ_DEFAULT') || VOZ_INICIAL;
+}
 // media_tipo: 'imagen' | 'video' (vacío = video armado por el editor). Estado 'solo_historia' = subido a mano solo como historia.
 // origen: 'diario' cuando lo creó la rutina del Reel diario. historia: '' | publicando | publicada | error.
 
@@ -120,6 +189,61 @@ Invitaciones naturales y variadas, nunca "manda la palabra X" ni "escribe X por 
 "sígueme y lo revisamos juntos", "cuéntame en comentarios si te pasa", "guárdalo para cuando te toque",
 "en el siguiente te enseño cómo". Tono de invitación entre iguales, no de vendedor.`;
 
+const MARCA_SAVIA_INICIAL = `# Perfil de marca: Comunidad Savia
+
+Edita esta celda cuando quieras: es lo que la IA lee para proponerte ideas de la cuenta de Comunidad Savia.
+
+## Qué es Comunidad Savia
+Una red local de profesionales de la salud de San Luis Potosí, gratuita para entrar. Entre colegas se
+preguntan dudas de criterio, se refieren pacientes y cada quien tiene un perfil público con cédula
+verificada. Nace en nutrición y se abre después a otras especialidades.
+No es la app Savia (esa es el software del consultorio): esta cuenta es de la comunidad, de las personas.
+La cuenta habla en plural, de colega a colega ("nosotros", "entre colegas"), sin jerarquías.
+
+## A quién le hablamos
+Primero a nutriólogas y nutriólogos de San Luis Potosí: recién egresados que nadie encuentra todavía,
+quienes atienden solos en su consultorio y no tienen a quién preguntarle un caso, y quienes pagan un
+directorio y no ven llegar pacientes. Después, psicología, fisioterapia, medicina general y odontología.
+Los pacientes llegan más adelante; hoy no les hablamos a ellos.
+
+## Objetivo de la cuenta
+Que un profesional de la salud de SLP sienta que aquí hay colegas, no un anuncio, y pida entrar.
+Primero compañía y utilidad para el consultorio; la invitación a unirse llega sola.
+
+## Tono de voz
+Cálido, cercano y profesional, como una colega que ya pasó por lo mismo. Español de México, frases
+cortas, sin tecnicismos de marketing y sin groserías. Humor suave que sale de la vida real del
+consultorio (el paciente que cancela, la agenda en papel, cobrar la consulta). Que suene a persona.
+
+## Pilares de contenido
+1. Vida de consultorio (pilar principal): situaciones que todo profesional reconoce: cancelaciones,
+   cobrar sin pena, el primer paciente, atender solo. Serie: "Nadie te lo dijo en la carrera".
+2. Entre colegas: dudas de criterio profesional y de práctica (cómo referir, cuándo derivar, cómo decir
+   que no), siempre sin datos de pacientes. Serie: "Pregunta de colega".
+3. Empezar y crecer sin pagar de más: cómo darse a conocer en SLP, perfil profesional, cédula visible,
+   referidos entre colegas. Serie: "Tu consultorio se llena de boca en boca".
+4. Detrás de la comunidad: cómo se está armando, las reglas, por qué se verifica la cédula, avances.
+5. San Luis Potosí: lo local (colonias, universidades, fechas del gremio como el Día del Nutriólogo).
+
+## Materia prima real
+- La comunidad está en fase de arranque: todavía NO hay cifra de miembros que presumir; no la inventes.
+- Entrar no cuesta. Se pide cédula profesional y se verifica antes de activar el perfil.
+- Reglas de convivencia: no se comparten datos de pacientes; las respuestas son opinión profesional.
+- La comunidad la cuida MÖÖna Technologies, la empresa potosina que hace Savia.
+(Agrega aquí lo que vaya pasando de verdad: primeros miembros, preguntas reales sin datos, fechas.)
+
+## Lo que NO queremos
+- Consejo clínico al público: nada de dietas, porciones, suplementos, dosis ni "qué comer para".
+- Prometer pacientes, ingresos o resultados. Se promete red, perfil y referidos; nada más.
+- Nombrar otras plataformas o directorios por su marca, ni hablar mal de colegas.
+- Fotos de antes y después, datos de pacientes o casos reconocibles.
+- Mostrar rostros (por ahora): voz en off, manos, escritorio, consultorio, ciudad.
+
+## Llamado a la acción preferido
+Invitaciones entre iguales y variadas: "cuéntanos en comentarios cómo lo resuelves tú", "guárdalo para
+tu próxima consulta", "compártelo con esa colega que atiende sola", "síguenos, esto apenas empieza".
+Nunca "manda la palabra X" ni "escribe X por DM".`;
+
 // ============================================================
 // Instalación (se corre una vez desde el editor)
 // ============================================================
@@ -157,6 +281,7 @@ function instalar() {
   asegurarColumnas_();
   asegurarHojaPublicaciones_();
   asegurarHojaEventos_();
+  for (const c of Object.keys(CUENTAS)) hojaMarca_(c); // crea la pestaña de perfil de cada cuenta si falta
 
   Logger.log('Listo.\n' +
     'Hoja: https://docs.google.com/spreadsheets/d/' + sheetId + '\n' +
@@ -172,17 +297,19 @@ function instalar() {
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (!autorizado_(p.token)) return json_({ error: 'Código incorrecto' });
+  const cta = cuenta_(p.cuenta);
   try {
+    asegurarEsquema_();
     switch (p.accion) {
       case 'ping': {
         const k = claveGemini_();
         return json_({ ok: true, gemini: !!k, clave: k ? k.slice(0, 4) + '…' + k.slice(-3) + ' (' + k.length + ')' : '',
-                       instagram: PROPS.getProperty('IG_USERNAME') || '' });
+                       cuenta: cta, instagram: ig_(cta).usuario });
       }
       case 'ideas':
-        return json_(tabla_('ideas').reverse()); // las más nuevas primero
+        return json_(deCuenta_(tabla_('ideas'), cta).reverse()); // las más nuevas primero
       case 'proyectos':
-        return json_(tabla_('proyectos').reverse());
+        return json_(deCuenta_(tabla_('proyectos'), cta).reverse());
       case 'audio': {
         const pr = fila_('proyectos', p.id);
         if (!pr || !pr.archivo_id) return json_({ error: 'Sin audio' });
@@ -201,11 +328,12 @@ function doGet(e) {
           actualizar_('proyectos', x.id, { estado: 'por_editar', error: 'reencolado: el editor no regresó' });
           return true;
         });
-        return json_({ pendientes: pendientes, marca: marca_() });
+        // Cada pendiente lleva su `cuenta`: el editor pinta el video con la identidad de esa cuenta.
+        return json_({ pendientes: pendientes.map(x => Object.assign({}, x, { cuenta: cuenta_(x.cuenta) })), marca: marca_('moonna') });
       }
-      case 'historial': { // publicaciones registradas, las más recientes primero
+      case 'historial': { // publicaciones registradas de la cuenta, las más recientes primero
         asegurarHojaPublicaciones_();
-        return json_(tabla_('publicaciones').reverse().slice(0, 200));
+        return json_(deCuenta_(tabla_('publicaciones'), cta).reverse().slice(0, 200));
       }
       case 'eventos_dia': { // eventos de la pestaña `eventos` para una fecha (lo consulta el pronóstico)
         asegurarHojaEventos_();
@@ -215,7 +343,7 @@ function doGet(e) {
       case 'horarios_pronostico': // horas del día en que corre el pronóstico (hora de SLP)
         return json_({ horarios: horariosPronostico_() });
       case 'voces': // voces disponibles para narrar y la voz por defecto
-        return json_({ voces: VOCES, defecto: PROPS.getProperty('VOZ_DEFAULT') || VOZ_INICIAL });
+        return json_({ voces: VOCES, defecto: vozDefecto_(cta) });
       case 'eventos': // todos los eventos futuros (para la app)
         asegurarHojaEventos_();
         return json_(tabla_('eventos').filter(e => e.nombre).sort((a, b) => String(a.fecha).localeCompare(String(b.fecha))));
@@ -232,10 +360,14 @@ function doPost(e) {
   if (!autorizado_(p.token)) return json_({ error: 'Código incorrecto' });
   let b;
   try { b = JSON.parse(e.postData.contents); } catch (_) { return json_({ error: 'Cuerpo inválido' }); }
+  // La cuenta llega en la URL (la app la manda en cada llamada). El editor no la manda: actúa por id.
+  const cta = cuenta_(p.cuenta || b.cuenta);
+  b.cuenta = cta;
   try {
+    asegurarEsquema_();
     switch (b.accion) {
       case 'generar_ideas':
-        return json_(generarIdeas_(b.tema || '', Math.min(10, Math.max(1, Number(b.cantidad) || 5))));
+        return json_(generarIdeas_(b.tema || '', Math.min(10, Math.max(1, Number(b.cantidad) || 5)), cta));
       case 'guion_a_idea': // un guion escrito por él: la IA solo lo clasifica, el texto no se toca
         return json_(guionAIdea_(b));
       case 'estado_idea': {
@@ -302,7 +434,7 @@ function doPost(e) {
       case 'voz_guardar': { // voz por defecto para todo lo que se narre de aquí en adelante
         const voz = String(b.voz || '');
         if (!VOCES.some(v => v.id === voz)) return json_({ error: 'Voz desconocida' });
-        PROPS.setProperty('VOZ_DEFAULT', voz);
+        PROPS.setProperty('VOZ_DEFAULT' + CUENTAS[cta].sufijo, voz);
         return json_({ ok: true, defecto: voz });
       }
       case 'borrar_proyecto': {
@@ -359,18 +491,19 @@ function festividadesProximas_(dias) {
   return out;
 }
 
-function generarIdeas_(tema, cantidad) {
-  const previas = tabla_('ideas').slice(-40).map(i => i.titulo); // las últimas 40 = las más recientes
+function generarIdeas_(tema, cantidad, cta) {
+  cta = cuenta_(cta);
+  const previas = deCuenta_(tabla_('ideas'), cta).slice(-40).map(i => i.titulo); // las últimas 40 de esta cuenta
   let instruccion = 'Hoy es ' + Utilities.formatDate(new Date(), TZ, 'EEEE d MMMM yyyy') + '. Dame ' + cantidad + ' ideas nuevas.';
   if (tema.trim()) instruccion += ' Enfócate en: ' + tema.trim() + '.';
   const fiestas = festividadesProximas_(21);
   if (fiestas.length && cantidad >= 3) {
     instruccion += '\nSe acercan: ' + fiestas.join(', ') + '. Incluye al menos 1 idea que las aproveche ' +
-      '(contenido con ese tema o un promocional de MÖÖnna ligado a la fecha), sin forzar el chiste.';
+      '(contenido con ese tema o un promocional de ' + CUENTAS[cta].nombre + ' ligado a la fecha), sin forzar el chiste.';
   }
   if (previas.length) instruccion += '\nYa usadas o propuestas (no repetir):\n- ' + previas.join('\n- ');
 
-  const texto = preguntarIA_(SISTEMA + marca_(), instruccion);
+  const texto = preguntarIA_(SISTEMA + marca_(cta) + CUENTAS[cta].reglas, instruccion);
   const ini = texto.indexOf('['), fin = texto.lastIndexOf(']');
   if (ini < 0 || fin < 0) throw new Error('La IA no devolvió una lista. Intenta de nuevo.');
   const nuevas = JSON.parse(texto.slice(ini, fin + 1));
@@ -380,6 +513,7 @@ function generarIdeas_(tema, cantidad) {
     idea.id = Utilities.getUuid().slice(0, 8);
     idea.creada = ahora;
     idea.estado = 'pendiente';
+    idea.cuenta = cta;
     agregar_('ideas', idea);
   }
   return nuevas;
@@ -403,6 +537,7 @@ function guionAIdea_(b) {
     duracion_seg: Math.round(palabras / 2.6), // ~155 palabras por minuto en voz narrada
     estilo: ['stock', 'ia', 'texto', 'propio'].includes(b.estilo) ? b.estilo : 'texto',
     visuales: '', por_que_funciona: 'Escrito por el dueño, con su voz.',
+    cuenta: cuenta_(b.cuenta),
   };
   try {
     const texto = preguntarIA_(
@@ -413,7 +548,7 @@ function guionAIdea_(b) {
       '"estilo" (uno de: "stock" clips de video reales, "ia" fotos ilustrativas, "texto" fondo de marca con el texto animado; elige por el contenido: ' +
       'si habla de objetos, lugares o situaciones visuales usa "stock"; si es abstracto o de opinión usa "texto"), ' +
       '"visuales" (una línea en español con 3 a 5 términos de búsqueda de clips o fotos, concretos, separados por comas, que ilustren el guion). ' +
-      'Responde SOLO el JSON.\n\n=== PERFIL DE MARCA ===\n' + marca_(),
+      'Responde SOLO el JSON.\n\n=== PERFIL DE MARCA ===\n' + marca_(idea.cuenta),
       'GUION:\n' + guion);
     const ini = texto.indexOf('{'), fin = texto.lastIndexOf('}');
     const d = JSON.parse(texto.slice(ini, fin + 1));
@@ -431,8 +566,22 @@ function guionAIdea_(b) {
   return { ok: true, idea: idea };
 }
 
-function marca_() {
-  return String(hoja_('marca').getRange('A1').getValue() || MARCA_INICIAL);
+/** Pestaña con el perfil de marca de la cuenta; si no existe (cuenta nueva) se crea con su texto inicial. */
+function hojaMarca_(cta) {
+  cta = cuenta_(cta);
+  const ss = SpreadsheetApp.openById(PROPS.getProperty('SHEET_ID'));
+  let h = ss.getSheetByName(CUENTAS[cta].hoja);
+  if (!h) {
+    h = ss.insertSheet(CUENTAS[cta].hoja);
+    h.getRange('A1').setValue(cta === 'savia' ? MARCA_SAVIA_INICIAL : MARCA_INICIAL).setWrap(true).setVerticalAlignment('top');
+    h.setColumnWidth(1, 720);
+  }
+  return h;
+}
+
+function marca_(cta) {
+  cta = cuenta_(cta);
+  return String(hojaMarca_(cta).getRange('A1').getValue() || (cta === 'savia' ? MARCA_SAVIA_INICIAL : MARCA_INICIAL));
 }
 
 // ============================================================
@@ -466,6 +615,7 @@ function subirAudio_(b) {
     duracion: mime === 'audio/wav' ? duracionWav_(bytes) : '',
     texto: '',
     error: '',
+    cuenta: idea ? cuenta_(idea.cuenta) : cuenta_(b.cuenta),
   };
   agregar_('proyectos', proyecto);
   if (idea) actualizar_('ideas', idea.id, { estado: 'usada' });
@@ -486,8 +636,9 @@ function narrarIdea_(b) {
     idea_id: idea.id, titulo: idea.titulo, estilo: idea.estilo || 'texto', guion: idea.guion,
     visuales: idea.visuales || '', gancho: idea.gancho || '',
     archivo_id: '', mime: '', nombre_archivo: '', duracion: '', texto: idea.guion, error: '',
-    narrar: 'si', voz: String(b.voz || PROPS.getProperty('VOZ_DEFAULT') || ''),
+    narrar: 'si', voz: String(b.voz || vozDefecto_(idea.cuenta)),
     origen: String(b.origen || ''), intentos: '0', historia: '', ig_historia_container: '', ig_historia_id: '',
+    cuenta: cuenta_(idea.cuenta), // la grabación hereda la cuenta de su idea
   };
   agregar_('proyectos', proyecto);
   actualizar_('ideas', idea.id, { estado: 'usada' });
@@ -517,7 +668,7 @@ function transcribir_(pr) {
     const mime = mimeGemini_(pr.mime || f.getMimeType());
     const prompt = 'Transcribe literalmente este audio, en español de México, respetando muletillas y ' +
       'groserías tal como se dicen. No resumas ni corrijas. Pistas de contexto (nombres y palabras ' +
-      'que pueden aparecer): MÖÖnna, automatizar, IA, bot, DM. ' +
+      'que pueden aparecer): ' + CUENTAS[cuenta_(pr.cuenta)].pistas + '. ' +
       (pr.guion ? 'El hablante leía más o menos este guion: «' + String(pr.guion).slice(0, 700) + '». ' : '') +
       'Responde SOLO con JSON: {"texto": "...", "duracion_seg": número}';
 
@@ -567,7 +718,7 @@ function redactarCaption_(pr) {
     'para Reels de Instagram en español de México: 2 a 4 líneas con tono cercano y natural, sin groserías, ' +
     'sin frases de anuncio y SIN pedir "manda la palabra X" ni "escribe X por DM"; cierra con una invitación ' +
     'amable (seguir, comentar, guardar). Luego de 6 a 10 hashtags relevantes en una línea aparte. ' +
-    'Responde SOLO con JSON: {"caption": "..."}\n\n=== MARCA ===\n' + marca_();
+    'Responde SOLO con JSON: {"caption": "..."}\n\n=== MARCA ===\n' + marca_(pr.cuenta) + CUENTAS[cuenta_(pr.cuenta)].reglas;
   const texto = preguntarIA_(sistema, 'Título: ' + pr.titulo + '\nGuion/transcripción: ' + (pr.texto || pr.guion));
   const ini = texto.indexOf('{'), fin = texto.lastIndexOf('}');
   return String(JSON.parse(texto.slice(ini, fin + 1)).caption || '').trim();
@@ -584,7 +735,7 @@ function redactarCaption_(pr) {
 
 const REPO_PRONOSTICO = 'sebastianc-hub/pronostico-viajes-slp';
 const WORKFLOW_PRONOSTICO = 'pronostico.yml';
-const COLUMNAS_PUBLICACIONES = ['fecha', 'hora', 'proyecto', 'tipo', 'resultado', 'referencia', 'motivo'];
+const COLUMNAS_PUBLICACIONES = ['fecha', 'hora', 'proyecto', 'tipo', 'resultado', 'referencia', 'motivo', 'cuenta'];
 
 // Horarios del pronóstico (hora de SLP). Se editan desde la app; cada hora es un disparador diario.
 // Apps Script dispara "cerca" de la hora (±15 min); cada corrida pronostica de esa hora en adelante.
@@ -750,6 +901,9 @@ function asegurarHojaPublicaciones_() {
     h.getRange('A:Z').setNumberFormat('@');
     h.getRange(1, 1, 1, COLUMNAS_PUBLICACIONES.length).setValues([COLUMNAS_PUBLICACIONES]).setFontWeight('bold');
     h.setFrozenRows(1);
+  } else if (h.getRange(1, COLUMNAS_PUBLICACIONES.length).getValue() !== 'cuenta') {
+    // Hoja anterior a las cuentas: se agrega el encabezado; las filas viejas quedan vacías (= moonna).
+    h.getRange(1, COLUMNAS_PUBLICACIONES.length).setValue('cuenta').setFontWeight('bold');
   }
   return h;
 }
@@ -760,133 +914,183 @@ function asegurarHojaPublicaciones_() {
 
 const REEL_PLAZO_MIN = 240; // si en 4 h el video no se armó, se anota como fallo (el proyecto sigue en cola)
 
-function proyectoDiarioDeHoy_() {
+function proyectoDiarioDeHoy_(cta) {
   const hoy = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
-  return tabla_('proyectos').find(p => p.origen === 'diario' && String(p.creado).slice(0, 10) === hoy) || null;
+  return deCuenta_(tabla_('proyectos'), cuenta_(cta)).find(p => p.origen === 'diario' && String(p.creado).slice(0, 10) === hoy) || null;
 }
 
-/** Disparador diario. Idempotente: si hoy ya hay un proyecto 'diario', no crea otro. */
+/** Asunto de los avisos: "[Creador IG]" para MÖÖnna (como siempre) y "[Creador IG · Comunidad Savia]" para las demás. */
+function asunto_(cta, texto) {
+  cta = cuenta_(cta);
+  return '[Creador IG' + (cta === 'moonna' ? '' : ' · ' + CUENTAS[cta].nombre) + '] ' + texto;
+}
+
+/** Disparador diario: una vuelta por cuenta con Instagram conectado. Idempotente: si hoy ya hay un
+ *  proyecto 'diario' de esa cuenta, no crea otro. El fallo de una cuenta no frena a la otra. */
 function reelDiario() {
-  asegurarColumnas_();
-  if (proyectoDiarioDeHoy_()) return;
-  const aprobadas = tabla_('ideas').filter(i => i.estado === 'aprobada')
+  asegurarEsquema_();
+  let seguir = false;
+  for (const cta of cuentasActivas_()) {
+    try {
+      if (lanzarReelDiario_(cta)) seguir = true;
+    } catch (err) {
+      registrar_('reel', 'post', 'falló', '', 'la rutina falló: ' + String(err.message || err).slice(0, 150), cta);
+      avisar_(asunto_(cta, 'Falló la rutina del Reel diario'), String(err.message || err));
+    }
+  }
+  if (seguir) ScriptApp.newTrigger('verificarReel').timeBased().after(6 * 60 * 1000).create();
+}
+
+/** Lanza el Reel del día de una cuenta. Devuelve true si quedó un proyecto al que hay que darle seguimiento. */
+function lanzarReelDiario_(cta) {
+  if (proyectoDiarioDeHoy_(cta)) return false;
+  const aprobadas = deCuenta_(tabla_('ideas'), cta).filter(i => i.estado === 'aprobada')
     .sort((a, b) => String(a.creada).localeCompare(String(b.creada)));
   if (!aprobadas.length) {
-    registrar_('reel', 'post', 'falló', '', 'no había ideas aprobadas');
-    registrar_('reel', 'historia', 'falló', '', 'no había ideas aprobadas');
-    avisar_('[Creador IG] Hoy no sale Reel: no hay ideas aprobadas',
-            'La rutina de las 13:00 no encontró ideas aprobadas.\nAbre la app → Ideas → "Aprobar para el Reel diario".');
-    return;
+    registrar_('reel', 'post', 'falló', '', 'no había ideas aprobadas', cta);
+    registrar_('reel', 'historia', 'falló', '', 'no había ideas aprobadas', cta);
+    avisar_(asunto_(cta, 'Hoy no sale Reel: no hay ideas aprobadas'),
+            'La rutina de las 13:00 no encontró ideas aprobadas en ' + CUENTAS[cta].nombre + '.\n' +
+            'Abre la app → ' + CUENTAS[cta].nombre + ' → Ideas → "Aprobar para el Reel diario".');
+    return false;
   }
   try {
     const pr = narrarIdea_({ idea_id: aprobadas[0].id, origen: 'diario' });
-    registrar_('reel', 'post', 'lanzado', pr.id, 'idea: ' + aprobadas[0].titulo);
-    ScriptApp.newTrigger('verificarReel').timeBased().after(6 * 60 * 1000).create();
+    registrar_('reel', 'post', 'lanzado', pr.id, 'idea: ' + aprobadas[0].titulo, cta);
+    return true;
   } catch (err) {
-    registrar_('reel', 'post', 'falló', '', 'no se pudo lanzar: ' + err.message);
-    registrar_('reel', 'historia', 'falló', '', 'no se pudo lanzar: ' + err.message);
-    avisar_('[Creador IG] No se pudo lanzar el Reel diario', err.message);
+    registrar_('reel', 'post', 'falló', '', 'no se pudo lanzar: ' + err.message, cta);
+    registrar_('reel', 'historia', 'falló', '', 'no se pudo lanzar: ' + err.message, cta);
+    avisar_(asunto_(cta, 'No se pudo lanzar el Reel diario'), err.message);
+    return false;
   }
 }
 
-/** Disparador de un solo uso que se reprograma: sigue el proyecto del día hasta publicar post e historia. */
+/** Disparador de un solo uso que se reprograma: sigue el proyecto del día de cada cuenta hasta publicar
+ *  post e historia. Vuelve a revisar en el plazo más corto que pida alguna cuenta. */
 function verificarReel() {
   for (const t of ScriptApp.getProjectTriggers()) {
     if (t.getHandlerFunction() === 'verificarReel') ScriptApp.deleteTrigger(t);
   }
-  const pr = proyectoDiarioDeHoy_();
-  if (!pr) return;
+  let espera = 0;
+  for (const cta of cuentasActivas_()) {
+    let min = 0;
+    try { min = seguirReel_(cta); } catch (err) {
+      // Un error aquí no debe frenar a la otra cuenta ni quedar mudo: se anota y se reintenta en 5 min.
+      registrar_('reel', 'post', 'desconocido', '', 'no se pudo verificar: ' + String(err.message || err).slice(0, 150), cta);
+      min = 5;
+    }
+    if (min && (!espera || min < espera)) espera = min;
+  }
+  if (espera) ScriptApp.newTrigger('verificarReel').timeBased().after(espera * 60 * 1000).create();
+}
+
+/** Avanza el Reel del día de una cuenta. Devuelve en cuántos minutos hay que volver a revisar (0 = ya terminó).
+ *  Cuando una cuenta termina en fallo se marca como cerrada por hoy: como la otra cuenta puede seguir
+ *  pidiendo revisiones, sin esa marca el mismo aviso se repetiría en cada vuelta. */
+function seguirReel_(cta) {
+  const hoy = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  const llave = 'REEL_CERRADO' + CUENTAS[cta].sufijo;
+  if (PROPS.getProperty(llave) === hoy) return 0;
+  const cerrar = () => { PROPS.setProperty(llave, hoy); return 0; };
+  const pr = proyectoDiarioDeHoy_(cta);
+  if (!pr) return 0;
   const creado = Utilities.parseDate(String(pr.creado).replace(' ', 'T').slice(0, 19), TZ, "yyyy-MM-dd'T'HH:mm:ss");
   const minutos = (Date.now() - creado.getTime()) / 60000;
-  const otraVez = min => ScriptApp.newTrigger('verificarReel').timeBased().after(min * 60 * 1000).create();
   const intentos = Number(pr.intentos) || 0;
 
   switch (pr.estado) {
     case 'por_editar': case 'editando':
       if (minutos > REEL_PLAZO_MIN) {
-        registrar_('reel', 'post', 'falló', pr.id, 'el video no se armó en ' + REEL_PLAZO_MIN + ' min (sigue en cola; puedes publicarlo a mano)');
-        registrar_('reel', 'historia', 'falló', pr.id, 'sin video');
-        avisar_('[Creador IG] El Reel de hoy no se armó a tiempo',
+        registrar_('reel', 'post', 'falló', pr.id, 'el video no se armó en ' + REEL_PLAZO_MIN + ' min (sigue en cola; puedes publicarlo a mano)', cta);
+        registrar_('reel', 'historia', 'falló', pr.id, 'sin video', cta);
+        avisar_(asunto_(cta, 'El Reel de hoy no se armó a tiempo'),
                 'Proyecto ' + pr.id + ' (' + pr.titulo + ') sigue en "' + pr.estado + '". ' +
                 'Causa típica: cuota diaria de voz de Gemini agotada (429). Cuando termine, publícalo desde la app.');
-        return;
+        return cerrar();
       }
-      otraVez(5); return;
+      return 5;
     case 'error_video':
       if (intentos < 1) { // un reintento automático
         actualizar_('proyectos', pr.id, { estado: 'por_editar', error: '', intentos: String(intentos + 1) });
-        avisarEditorNube_(); otraVez(8); return;
+        avisarEditorNube_();
+        return 8;
       }
-      registrar_('reel', 'post', 'falló', pr.id, 'el video falló dos veces: ' + String(pr.error).slice(0, 150));
-      registrar_('reel', 'historia', 'falló', pr.id, 'sin video');
-      avisar_('[Creador IG] El Reel de hoy falló al armarse', 'Proyecto ' + pr.id + '\n' + pr.error);
-      return;
+      registrar_('reel', 'post', 'falló', pr.id, 'el video falló dos veces: ' + String(pr.error).slice(0, 150), cta);
+      registrar_('reel', 'historia', 'falló', pr.id, 'sin video', cta);
+      avisar_(asunto_(cta, 'El Reel de hoy falló al armarse'), 'Proyecto ' + pr.id + '\n' + pr.error);
+      return cerrar();
     case 'listo':
       try { pedirPublicacion_(pr.id); } catch (err) {
-        registrar_('reel', 'post', 'falló', pr.id, 'no se pudo enviar a Instagram: ' + err.message);
-        registrar_('reel', 'historia', 'falló', pr.id, 'sin post');
-        avisar_('[Creador IG] No se pudo publicar el Reel de hoy', err.message);
-        return;
+        registrar_('reel', 'post', 'falló', pr.id, 'no se pudo enviar a Instagram: ' + err.message, cta);
+        registrar_('reel', 'historia', 'falló', pr.id, 'sin post', cta);
+        avisar_(asunto_(cta, 'No se pudo publicar el Reel de hoy'), err.message);
+        return cerrar();
       }
-      otraVez(4); return;
+      return 4;
     case 'publicando':
-      otraVez(3); return;
+      return 3;
     case 'error_publicar':
       if (intentos < 2) {
         actualizar_('proyectos', pr.id, { intentos: String(intentos + 1) });
-        try { pedirPublicacion_(pr.id); otraVez(4); return; } catch (_) {}
+        try { pedirPublicacion_(pr.id); return 4; } catch (_) {}
       }
       // procesarPublicaciones ya dejó la línea 'falló' del post; aquí solo la de la historia y el aviso.
-      registrar_('reel', 'historia', 'falló', pr.id, 'sin post');
-      avisar_('[Creador IG] Instagram rechazó el Reel de hoy', 'Proyecto ' + pr.id + '\n' + pr.error);
-      return;
+      registrar_('reel', 'historia', 'falló', pr.id, 'sin post', cta);
+      avisar_(asunto_(cta, 'Instagram rechazó el Reel de hoy'), 'Proyecto ' + pr.id + '\n' + pr.error);
+      return cerrar();
     case 'publicado':
-      if (pr.historia === 'publicada' || pr.historia === 'error') return;
+      if (pr.historia === 'publicada' || pr.historia === 'error') return cerrar();
       if (!pr.historia) {
         try { pedirHistoria_(pr.id); } catch (err) {
           actualizar_('proyectos', pr.id, { historia: 'error' });
-          registrar_('reel', 'historia', 'falló', pr.id, 'no se pudo enviar: ' + err.message);
-          return;
+          registrar_('reel', 'historia', 'falló', pr.id, 'no se pudo enviar: ' + err.message, cta);
+          return cerrar();
         }
       }
-      otraVez(3); return;
-    default: return;
+      return 3;
+    default:
+      return 0;
   }
 }
 
-/** 20:00: si no hay ideas aprobadas para mañana, un solo correo. */
+/** 20:00: si una cuenta activa no tiene ideas aprobadas para mañana, un solo correo por cuenta. */
 function avisarSinAprobadas() {
-  const n = tabla_('ideas').filter(i => i.estado === 'aprobada').length;
-  if (n > 0) return;
-  avisar_('[Creador IG] Mañana no habrá Reel: aprueba una idea',
-          'La cola de ideas aprobadas está vacía. Abre la app → Ideas → "Aprobar para el Reel diario" (o "Dame ideas" y aprueba una).');
+  for (const cta of cuentasActivas_()) {
+    const n = deCuenta_(tabla_('ideas'), cta).filter(i => i.estado === 'aprobada').length;
+    if (n > 0) continue;
+    avisar_(asunto_(cta, 'Mañana no habrá Reel: aprueba una idea'),
+            'La cola de ideas aprobadas de ' + CUENTAS[cta].nombre + ' está vacía. Abre la app → ' + CUENTAS[cta].nombre +
+            ' → Ideas → "Aprobar para el Reel diario" (o "Dame ideas" y aprueba una).');
+  }
 }
 
 /** Crea el contenedor de historia (STORIES) con el mismo video. No admite caption. */
 function pedirHistoria_(id) {
   const pr = fila_('proyectos', id);
   if (!pr) throw new Error('Grabación no encontrada');
-  if (!PROPS.getProperty('IG_TOKEN')) throw new Error('Instagram no está conectado todavía.');
+  const cred = ig_(pr.cuenta);
+  if (!cred.token) throw new Error(sinInstagram_(pr.cuenta));
   if (!pr.video_id) throw new Error('Este proyecto no tiene video');
   if (pr.estado !== 'publicado') throw new Error('Primero publícalo como post');
   if (pr.historia === 'publicando' || pr.historia === 'publicada') throw new Error('La historia ya está ' + pr.historia);
   asegurarColumnas_();
-  const ig = PROPS.getProperty('IG_USER_ID'), token = PROPS.getProperty('IG_TOKEN');
+  const ig = cred.id, token = cred.token;
   const base = { media_type: 'STORIES', access_token: token };
   const contenedor = pr.media_tipo === 'imagen'
     ? graph_('POST', '/' + ig + '/media', Object.assign({ image_url: 'https://drive.google.com/uc?export=download&id=' + pr.video_id }, base)).id
-    : contenedorVideo_(pr.video_id, base);
+    : contenedorVideo_(pr.video_id, base, ig);
   actualizar_('proyectos', id, { historia: 'publicando', ig_historia_container: contenedor });
   ScriptApp.newTrigger('procesarPublicaciones').timeBased().after(45 * 1000).create();
   return { ok: true, contenedor: contenedor };
 }
 
 /** Una fila por intento de publicación. Si un día no hay fila, ese día no se intentó. */
-function registrar_(proyecto, tipo, resultado, referencia, motivo) {
+function registrar_(proyecto, tipo, resultado, referencia, motivo, cta) {
   const h = asegurarHojaPublicaciones_();
   const ahora = new Date();
   h.appendRow([Utilities.formatDate(ahora, TZ, 'yyyy-MM-dd'), Utilities.formatDate(ahora, TZ, 'HH:mm'),
-               proyecto, tipo, resultado, referencia || '', motivo || '']);
+               proyecto, tipo, resultado, referencia || '', motivo || '', cuenta_(cta)]);
 }
 
 function github_(metodo, ruta, cuerpo) {
@@ -942,6 +1146,58 @@ function avisarEditorNube_() {
  * pages_show_list, pages_read_engagement, business_management) y guarda lo necesario.
  * Antes, en Propiedades del script: META_APP_ID y META_APP_SECRET.
  */
+function sinInstagram_(cta) {
+  cta = cuenta_(cta);
+  return cta === 'moonna' ? 'Instagram no está conectado todavía (función conectarInstagram).'
+    : 'La cuenta de Instagram de ' + CUENTAS[cta].nombre + ' todavía no está conectada. En la app: ' +
+      CUENTAS[cta].nombre + ' → Reel diario muestra los pasos.';
+}
+
+/**
+ * Conecta el Instagram de Comunidad Savia. Se corre UNA vez desde el editor, sin argumentos:
+ *   1. En Propiedades del script crea META_TOKEN_CORTO con el token del Explorador de la API Graph
+ *      (mismos permisos que conectarInstagram; al generarlo marca también la página nueva).
+ *   2. Ejecuta esta función. Guarda las credenciales con sufijo _SAVIA y borra META_TOKEN_CORTO.
+ * Elige la página de Facebook cuyo Instagram NO es el de MÖÖnna. Si hay más de una candidata, crea la
+ * propiedad IG_ELEGIR_SAVIA con el usuario exacto (sin @) y vuelve a ejecutar.
+ */
+function conectarInstagramSavia() {
+  const tokenCorto = String(PROPS.getProperty('META_TOKEN_CORTO') || '').trim();
+  if (!tokenCorto) throw new Error('Falta META_TOKEN_CORTO en Propiedades del script (pégalo ahí, no en el código).');
+  const appId = PROPS.getProperty('META_APP_ID'), secreto = PROPS.getProperty('META_APP_SECRET');
+  if (!appId || !secreto) throw new Error('Faltan META_APP_ID y META_APP_SECRET en Propiedades del script');
+
+  const largo = graph_('GET', '/oauth/access_token', {
+    grant_type: 'fb_exchange_token', client_id: appId, client_secret: secreto, fb_exchange_token: tokenCorto,
+  }).access_token;
+  const paginas = graph_('GET', '/me/accounts', {
+    fields: 'id,name,access_token,instagram_business_account{id,username}', access_token: largo,
+  }).data || [];
+
+  const deMoonna = PROPS.getProperty('IG_USER_ID') || '';
+  const elegir = String(PROPS.getProperty('IG_ELEGIR_SAVIA') || '').replace(/^@/, '').toLowerCase().trim();
+  let candidatas = paginas.filter(p => p.instagram_business_account && p.instagram_business_account.id !== deMoonna);
+  if (elegir) candidatas = candidatas.filter(p => String(p.instagram_business_account.username).toLowerCase() === elegir);
+  if (!candidatas.length) {
+    throw new Error('No encontré una página de Facebook con un Instagram profesional distinto al de MÖÖnna' +
+      (elegir ? ' llamado @' + elegir : '') + '. Revisa que la cuenta nueva sea profesional, que esté vinculada a su página ' +
+      'y que al generar el token hayas marcado esa página.');
+  }
+  if (candidatas.length > 1) {
+    throw new Error('Hay varias cuentas posibles: ' + candidatas.map(p => '@' + p.instagram_business_account.username).join(', ') +
+      '. Crea la propiedad IG_ELEGIR_SAVIA con el usuario correcto y vuelve a ejecutar.');
+  }
+  const pag = candidatas[0];
+  PROPS.setProperties({
+    IG_USER_ID_SAVIA: pag.instagram_business_account.id,
+    IG_USERNAME_SAVIA: pag.instagram_business_account.username,
+    IG_TOKEN_SAVIA: pag.access_token, // token de página de larga duración: no caduca
+  });
+  PROPS.deleteProperty('META_TOKEN_CORTO');
+  Logger.log('Comunidad Savia conectada: @' + pag.instagram_business_account.username + ' (página "' + pag.name + '"). ' +
+             'Desde mañana a las 13:00 corre su Reel diario si hay ideas aprobadas.');
+}
+
 function conectarInstagram(tokenCorto) {
   if (!tokenCorto) throw new Error('Pasa el token: conectarInstagram("EAAB...")');
   const appId = PROPS.getProperty('META_APP_ID'), secreto = PROPS.getProperty('META_APP_SECRET');
@@ -966,8 +1222,8 @@ function conectarInstagram(tokenCorto) {
 }
 
 /** Contenedor de video en Instagram: subida directa (resumable) y, si falla, descarga desde Drive. */
-function contenedorVideo_(fileId, base) {
-  const ig = PROPS.getProperty('IG_USER_ID'), token = PROPS.getProperty('IG_TOKEN');
+function contenedorVideo_(fileId, base, ig) {
+  const token = base.access_token; // la cuenta de Instagram la decide quien llama (ig_ de la cuenta del proyecto)
   try {
     const c = graph_('POST', '/' + ig + '/media', Object.assign({ upload_type: 'resumable' }, base));
     const bytes = DriveApp.getFileById(fileId).getBlob().getBytes();
@@ -1006,7 +1262,8 @@ function aJpeg_(archivo) {
  * Foto + post → IMAGE; video + post/reel → REELS; historia → STORIES (sin texto).
  */
 function publicarManual_(b) {
-  if (!PROPS.getProperty('IG_TOKEN')) throw new Error('Instagram no está conectado todavía.');
+  const cta = cuenta_(b.cuenta), cred = ig_(cta);
+  if (!cred.token) throw new Error(sinInstagram_(cta));
   if (!b.base64 || b.base64.length < 1000) throw new Error('El archivo está vacío');
   const tipo = String(b.tipo || '');
   if (!['post', 'reel', 'historia'].includes(tipo)) throw new Error('Tipo inválido');
@@ -1024,26 +1281,26 @@ function publicarManual_(b) {
 
   const caption = String(b.caption || '').slice(0, 2200);
   const titulo = (caption.split('\n')[0] || nombre).slice(0, 60) || 'Publicación manual';
-  const token = PROPS.getProperty('IG_TOKEN'), ig = PROPS.getProperty('IG_USER_ID');
+  const token = cred.token, ig = cred.id;
   const urlDrive = 'https://drive.google.com/uc?export=download&id=' + archivo.getId();
   const proyecto = {
     id: id, creado: ahora_(), idea_id: '', titulo: titulo, estilo: 'propio', guion: '', archivo_id: '', mime: mime,
     nombre_archivo: nombre, duracion: '', texto: '', error: '', video_id: archivo.getId(), caption: caption,
     visuales: '', gancho: '', ig_container: '', ig_media_id: '', permalink: '', publicado_en: '', narrar: '', voz: '',
     origen: 'manual', intentos: '0', historia: '', ig_historia_container: '', ig_historia_id: '',
-    media_tipo: esImagen ? 'imagen' : 'video',
+    media_tipo: esImagen ? 'imagen' : 'video', cuenta: cta,
   };
 
   if (tipo === 'historia') {
     const base = { media_type: 'STORIES', access_token: token };
     proyecto.ig_historia_container = esImagen
       ? graph_('POST', '/' + ig + '/media', Object.assign({ image_url: urlDrive }, base)).id
-      : contenedorVideo_(archivo.getId(), base);
+      : contenedorVideo_(archivo.getId(), base, ig);
     proyecto.estado = 'solo_historia'; proyecto.historia = 'publicando';
   } else {
     proyecto.ig_container = esImagen
       ? graph_('POST', '/' + ig + '/media', { image_url: urlDrive, caption: caption, access_token: token }).id
-      : contenedorVideo_(archivo.getId(), { media_type: 'REELS', caption: caption, share_to_feed: 'true', access_token: token });
+      : contenedorVideo_(archivo.getId(), { media_type: 'REELS', caption: caption, share_to_feed: 'true', access_token: token }, ig);
     proyecto.estado = 'publicando';
   }
   agregar_('proyectos', proyecto);
@@ -1054,14 +1311,15 @@ function publicarManual_(b) {
 function pedirPublicacion_(id) {
   const pr = fila_('proyectos', id);
   if (!pr) throw new Error('Grabación no encontrada');
-  if (!PROPS.getProperty('IG_TOKEN')) throw new Error('Instagram no está conectado todavía (función conectarInstagram).');
+  const cred = ig_(pr.cuenta);
+  if (!cred.token) throw new Error(sinInstagram_(pr.cuenta));
   if (!pr.video_id) throw new Error('Este proyecto no tiene video');
   if (!['listo', 'error_publicar'].includes(pr.estado)) throw new Error('El video no está listo para publicar');
   asegurarColumnas_();
 
-  const ig = PROPS.getProperty('IG_USER_ID'), token = PROPS.getProperty('IG_TOKEN');
+  const ig = cred.id, token = cred.token;
   const base = { media_type: 'REELS', caption: pr.caption || '', share_to_feed: 'true', access_token: token };
-  const contenedor = contenedorVideo_(pr.video_id, base);
+  const contenedor = contenedorVideo_(pr.video_id, base, ig);
 
   actualizar_('proyectos', id, { estado: 'publicando', ig_container: contenedor, error: '' });
   ScriptApp.newTrigger('procesarPublicaciones').timeBased().after(45 * 1000).create();
@@ -1076,10 +1334,13 @@ function procesarPublicaciones() {
     for (const t of ScriptApp.getProjectTriggers()) {
       if (t.getHandlerFunction() === 'procesarPublicaciones') ScriptApp.deleteTrigger(t);
     }
-    const ig = PROPS.getProperty('IG_USER_ID'), token = PROPS.getProperty('IG_TOKEN');
     let quedan = false;
+    // Cada proyecto se publica con las credenciales de SU cuenta y se anota en el historial de esa cuenta.
+    const registrar = (pr, tipo, resultado, referencia, motivo) =>
+      registrar_(pr.origen === 'manual' ? 'manual' : 'reel', tipo, resultado, referencia, motivo, pr.cuenta);
     for (const pr of tabla_('proyectos')) {
       if (pr.estado !== 'publicando' || !pr.ig_container) continue;
+      const ig = ig_(pr.cuenta).id, token = ig_(pr.cuenta).token;
       try {
         const st = graph_('GET', '/' + pr.ig_container, { fields: 'status_code,status', access_token: token });
         if (st.status_code === 'FINISHED') {
@@ -1087,36 +1348,37 @@ function procesarPublicaciones() {
           let permalink = '';
           try { permalink = graph_('GET', '/' + pub.id, { fields: 'permalink', access_token: token }).permalink || ''; } catch (_) {}
           actualizar_('proyectos', pr.id, { estado: 'publicado', ig_media_id: pub.id, permalink: permalink, publicado_en: ahora_(), error: '' });
-          registrar_(pr.origen === 'manual' ? 'manual' : 'reel', 'post', 'publicado', permalink || pub.id, pr.titulo);
+          registrar(pr, 'post', 'publicado', permalink || pub.id, pr.titulo);
         } else if (st.status_code === 'ERROR' || st.status_code === 'EXPIRED') {
           actualizar_('proyectos', pr.id, { estado: 'error_publicar', error: 'Meta rechazó el video: ' + (st.status || st.status_code) });
-          registrar_(pr.origen === 'manual' ? 'manual' : 'reel', 'post', 'falló', pr.id, 'Meta rechazó el archivo: ' + (st.status || st.status_code));
+          registrar(pr, 'post', 'falló', pr.id, 'Meta rechazó el archivo: ' + (st.status || st.status_code));
         } else {
           quedan = true; // IN_PROGRESS
         }
       } catch (err) {
         actualizar_('proyectos', pr.id, { estado: 'error_publicar', error: String(err.message || err).slice(0, 300) });
-        registrar_(pr.origen === 'manual' ? 'manual' : 'reel', 'post', 'falló', pr.id, String(err.message || err).slice(0, 200));
+        registrar(pr, 'post', 'falló', pr.id, String(err.message || err).slice(0, 200));
       }
     }
     // Historias (mismo video, contenedor STORIES)
     for (const pr of tabla_('proyectos')) {
       if (pr.historia !== 'publicando' || !pr.ig_historia_container) continue;
+      const ig = ig_(pr.cuenta).id, token = ig_(pr.cuenta).token;
       try {
         const st = graph_('GET', '/' + pr.ig_historia_container, { fields: 'status_code,status', access_token: token });
         if (st.status_code === 'FINISHED') {
           const pub = graph_('POST', '/' + ig + '/media_publish', { creation_id: pr.ig_historia_container, access_token: token });
           actualizar_('proyectos', pr.id, { historia: 'publicada', ig_historia_id: pub.id });
-          registrar_(pr.origen === 'manual' ? 'manual' : 'reel', 'historia', 'publicado', pub.id, pr.titulo);
+          registrar(pr, 'historia', 'publicado', pub.id, pr.titulo);
         } else if (st.status_code === 'ERROR' || st.status_code === 'EXPIRED') {
           actualizar_('proyectos', pr.id, { historia: 'error' });
-          registrar_(pr.origen === 'manual' ? 'manual' : 'reel', 'historia', 'falló', pr.id, 'Meta rechazó la historia: ' + (st.status || st.status_code));
+          registrar(pr, 'historia', 'falló', pr.id, 'Meta rechazó la historia: ' + (st.status || st.status_code));
         } else {
           quedan = true;
         }
       } catch (err) {
         actualizar_('proyectos', pr.id, { historia: 'error' });
-        registrar_(pr.origen === 'manual' ? 'manual' : 'reel', 'historia', 'falló', pr.id, String(err.message || err).slice(0, 200));
+        registrar(pr, 'historia', 'falló', pr.id, String(err.message || err).slice(0, 200));
       }
     }
     if (quedan) ScriptApp.newTrigger('procesarPublicaciones').timeBased().after(60 * 1000).create();
@@ -1192,12 +1454,10 @@ function sugerirCaption_(b) {
     'sin groserías, sin frases de anuncio ni de gurú, sin inventar datos ni clientes; si la imagen muestra algo concreto, ' +
     'nómbralo. Cierra con una pregunta real para comentarios o una invitación amable (guardar, seguir). ' +
     'NUNCA "manda la palabra X" ni "escribe X por DM". Propón también de 8 a 12 hashtags, cada uno con su tipo: ' +
-    '"amplio" (2 o 3: mucho volumen, como automatizacion, inteligenciaartificial, emprendedoresmx), ' +
-    '"tema" (4 o 5: específicos de lo que muestra la publicación, donde hay menos competencia y llega a quien sí busca eso), ' +
-    '"local" (1 o 2: ciudad o país, como sanluispotosi, mexico, pymesmx) y "marca" (1: moonna). ' +
+    CUENTAS[cuenta_(b.cuenta)].hashtags +
     'En minúsculas, sin acentos, sin el símbolo # y sin espacios; nada genérico tipo love o follow. ' +
     'Responde SOLO con JSON: {"caption": "...", "hashtags": [{"tag": "...", "tipo": "amplio|tema|local|marca"}, ...]}' +
-    '\n\n=== MARCA ===\n' + marca_();
+    '\n\n=== MARCA ===\n' + marca_(b.cuenta) + CUENTAS[cuenta_(b.cuenta)].reglas;
   const partes = [{ text: 'Descripción del dueño: ' + (descripcion || '(sin descripción; guíate por la imagen)') }];
   if (b.base64 && String(b.mime || '').startsWith('image/')) {
     if (String(b.base64).length > 4 * 1024 * 1024) throw new Error('La imagen es muy grande para analizarla; escribe la descripción.');
