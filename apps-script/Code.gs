@@ -111,10 +111,14 @@ Propones ideas para Reels de 20 a 45 segundos que el dueño grabará SOLO CON SU
 Reglas:
 - El gancho debe atrapar en los primeros 2 segundos, pero sin gritar ni sonar a anuncio: una
   situación concreta y reconocible, una pregunta honesta o una anécdota.
-- El guion se lee en voz alta de forma natural, en español de México, frases cortas, como
-  alguien que le cuenta algo a un amigo. Que suene a persona, no a inteligencia artificial:
-  nada de frases hechas ("en el mundo de hoy", "¿estás listo para...?", "la clave es"), nada de
-  listas de tres adjetivos, nada de superlativos vacíos.
+- El guion se lee en voz alta de forma natural, en español neutro y claro, frases cortas, como
+  una persona profesional que le explica algo a un colega de confianza (se tutea). Que suene a
+  persona, no a inteligencia artificial: nada de frases hechas ("en el mundo de hoy", "¿estás
+  listo para...?", "la clave es"), nada de listas de tres adjetivos, nada de superlativos vacíos.
+- PROHIBIDOS los modismos y la jerga coloquial forzada (suenan a IA imitando a un mexicano):
+  chamba, jale, la neta, güey, compa, chido, padrísimo, "bien padre", en chinga, changarro, friega,
+  talacha, lana, varo, bronca, mamador, "cómo jala", "qué onda" y similares. Di "trabajo", "negocio",
+  "de verdad", "problema", "dinero", "cómo funciona". Nada de groserías.
 - Estructura: gancho → situación cotidiana con un detalle específico → el giro o la solución
   explicada en una línea → un beneficio concreto → cierre amable.
 - Sin groserías ni palabras malsonantes. El humor va en la situación, no en la palabra.
@@ -164,10 +168,11 @@ Todo a la vez: entretener, construir comunidad, posicionar a MÖÖnna como refer
 y generar clientes. Primero que entretenga y aporte; la venta llega sola.
 
 ## Tono de voz
-Cercano y natural, como alguien que le cuenta algo a un amigo: directo, sin rodeos ni tecnicismos, con humor
-que sale de la situación (no de la palabra). Español de México, coloquial pero limpio: sin groserías ni
-palabras malsonantes. Que suene a persona, no a inteligencia artificial: nada de frases de anuncio ni de
-"gurú"; detalles concretos y reconocibles antes que adjetivos.
+Español neutro y claro, como lo escribiría una persona profesional que le explica algo a un colega de
+confianza: se tutea, frases cortas, directo, sin tecnicismos sin explicar. Sin modismos ni jerga coloquial
+forzada (chamba, jale, la neta, güey, compa, chido, changarro, friega, talacha, lana, bronca y similares) y
+sin groserías. El humor sale de la situación, no de la palabra. Que suene a persona, no a inteligencia
+artificial: nada de frases de anuncio ni de "gurú"; detalles concretos y reconocibles antes que adjetivos.
 
 ## Pilares de contenido
 1. Entretenimiento con IA (pilar principal): situaciones chistosas, memes, "la IA ya es parte de tu vida
@@ -211,8 +216,9 @@ Que un profesional de la salud de SLP sienta que aquí hay colegas, no un anunci
 Primero compañía y utilidad para el consultorio; la invitación a unirse llega sola.
 
 ## Tono de voz
-Cálido, cercano y profesional, como una colega que ya pasó por lo mismo. Español de México, frases
-cortas, sin tecnicismos de marketing y sin groserías. Humor suave que sale de la vida real del
+Cálido, cercano y profesional, como una colega que ya pasó por lo mismo. Español neutro y claro, frases
+cortas, sin modismos ni jerga coloquial forzada (chamba, la neta, güey, compa, chido, lana, bronca y
+similares), sin tecnicismos de marketing y sin groserías. Humor suave que sale de la vida real del
 consultorio (el paciente que cancela, la agenda en papel, cobrar la consulta). Que suene a persona.
 
 ## Pilares de contenido
@@ -491,6 +497,31 @@ function festividadesProximas_(dias) {
   return out;
 }
 
+// Modismos que delatan "IA imitando a un mexicano". Se revisan DESPUÉS del modelo (validación determinista):
+// si aparecen, se pide una reescritura en neutro una sola vez; si persisten, se marca para que él lo vea.
+const MODISMOS = ['chamba', 'chambear', 'chambeando', 'jale', 'neta', 'güey', 'guey', 'wey', 'compa', 'chido', 'chida',
+  'padrísimo', 'padrisimo', 'bien padre', 'chinga', 'changarro', 'friega', 'talacha', 'lana', 'varo', 'bronca', 'broncas',
+  'mamador', 'mamadas', 'pinche', 'cabrón', 'cabron', 'chingón', 'chingon', 'a huevo', 'gacho', 'fregón', 'fregon',
+  'morra', 'morro', 'carnal', 'jetón', 'jeton', 'desmadre', 'chale', 'qué onda', 'que onda', 'jala', 'jalar', 'jalando',
+  'pachanga', 'recalentado'];
+
+function modismos_(texto) {
+  const t = ' ' + String(texto || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ') + ' ';
+  return MODISMOS.filter(m => t.includes(' ' + m + ' '));
+}
+
+/** Pide al modelo reescribir un JSON sin los modismos encontrados. Devuelve el objeto o null si falla. */
+function reescribirNeutro_(sistema, objeto, encontrados) {
+  try {
+    const texto = preguntarIA_(sistema,
+      'Reescribe este contenido en español neutro, conservando sentido, estructura y campos, SIN estas palabras ni ' +
+      'parecidas: ' + encontrados.join(', ') + '. Devuelve exactamente el mismo JSON con los mismos campos.\n' + JSON.stringify(objeto));
+    const ini = Math.min(...['{', '['].map(c => texto.indexOf(c)).filter(i => i >= 0));
+    const fin = Math.max(texto.lastIndexOf('}'), texto.lastIndexOf(']'));
+    return JSON.parse(texto.slice(ini, fin + 1));
+  } catch (_) { return null; }
+}
+
 function generarIdeas_(tema, cantidad, cta) {
   cta = cuenta_(cta);
   const previas = deCuenta_(tabla_('ideas'), cta).slice(-40).map(i => i.titulo); // las últimas 40 de esta cuenta
@@ -503,10 +534,25 @@ function generarIdeas_(tema, cantidad, cta) {
   }
   if (previas.length) instruccion += '\nYa usadas o propuestas (no repetir):\n- ' + previas.join('\n- ');
 
-  const texto = preguntarIA_(SISTEMA + marca_(cta) + CUENTAS[cta].reglas, instruccion);
+  const sistema = SISTEMA + marca_(cta) + CUENTAS[cta].reglas;
+  const texto = preguntarIA_(sistema, instruccion);
   const ini = texto.indexOf('['), fin = texto.lastIndexOf(']');
   if (ini < 0 || fin < 0) throw new Error('La IA no devolvió una lista. Intenta de nuevo.');
-  const nuevas = JSON.parse(texto.slice(ini, fin + 1));
+  let nuevas = JSON.parse(texto.slice(ini, fin + 1));
+
+  // Validación determinista de lenguaje: una reescritura si hay modismos; si persisten, se marca.
+  const conModismos = nuevas.filter(i => modismos_([i.titulo, i.gancho, i.guion].join(' ')).length);
+  if (conModismos.length) {
+    const todos = [...new Set(conModismos.flatMap(i => modismos_([i.titulo, i.gancho, i.guion].join(' '))))];
+    const re = reescribirNeutro_(sistema, conModismos, todos);
+    if (Array.isArray(re) && re.length === conModismos.length) {
+      nuevas = nuevas.map(i => conModismos.includes(i) ? re[conModismos.indexOf(i)] : i);
+    }
+  }
+  for (const idea of nuevas) {
+    const quedan = modismos_([idea.titulo, idea.gancho, idea.guion].join(' '));
+    if (quedan.length) idea.por_que_funciona = 'REVISAR LENGUAJE (' + quedan.join(', ') + ') · ' + (idea.por_que_funciona || '');
+  }
 
   const ahora = ahora_();
   for (const idea of nuevas) {
@@ -715,13 +761,17 @@ function subirVideo_(b) {
 
 function redactarCaption_(pr) {
   const sistema = 'Eres community manager de la marca descrita abajo. Escribes textos de publicación (caption) ' +
-    'para Reels de Instagram en español de México: 2 a 4 líneas con tono cercano y natural, sin groserías, ' +
+    'para Reels de Instagram en español neutro y claro (se tutea; sin modismos ni jerga coloquial como chamba, la neta, ' +
+    'güey, compa, chido, changarro, lana, bronca): 2 a 4 líneas con tono cercano y natural, sin groserías, ' +
     'sin frases de anuncio y SIN pedir "manda la palabra X" ni "escribe X por DM"; cierra con una invitación ' +
     'amable (seguir, comentar, guardar). Luego de 6 a 10 hashtags relevantes en una línea aparte. ' +
     'Responde SOLO con JSON: {"caption": "..."}\n\n=== MARCA ===\n' + marca_(pr.cuenta) + CUENTAS[cuenta_(pr.cuenta)].reglas;
   const texto = preguntarIA_(sistema, 'Título: ' + pr.titulo + '\nGuion/transcripción: ' + (pr.texto || pr.guion));
   const ini = texto.indexOf('{'), fin = texto.lastIndexOf('}');
-  return String(JSON.parse(texto.slice(ini, fin + 1)).caption || '').trim();
+  let d = JSON.parse(texto.slice(ini, fin + 1));
+  const m = modismos_(d.caption);
+  if (m.length) d = reescribirNeutro_(sistema, d, m) || d;
+  return String(d.caption || '').trim();
 }
 
 // ============================================================
@@ -1450,7 +1500,8 @@ function sugerirCaption_(b) {
   if (!descripcion && !b.base64) throw new Error('Escribe de qué trata, o elige primero la foto o el video.');
   const sistema = 'Eres quien lleva la cuenta de Instagram de la marca descrita abajo (el fundador, en primera persona). ' +
     'Escribes el texto de una publicación (' + (tipo === 'reel' ? 'Reel' : 'post') + ') en español de México, ' +
-    'a partir de lo que el dueño describe y de la imagen si la hay. Reglas: 2 a 4 líneas cortas, tono cercano y natural, ' +
+    'a partir de lo que el dueño describe y de la imagen si la hay. Reglas: 2 a 4 líneas cortas, español neutro y claro ' +
+    '(se tutea; sin modismos ni jerga coloquial como chamba, la neta, güey, compa, chido, changarro, lana, bronca), ' +
     'sin groserías, sin frases de anuncio ni de gurú, sin inventar datos ni clientes; si la imagen muestra algo concreto, ' +
     'nómbralo. Cierra con una pregunta real para comentarios o una invitación amable (guardar, seguir). ' +
     'NUNCA "manda la palabra X" ni "escribe X por DM". Propón también de 8 a 12 hashtags, cada uno con su tipo: ' +
@@ -1465,7 +1516,9 @@ function sugerirCaption_(b) {
   }
   const texto = preguntarIA_(sistema, '', partes);
   const ini = texto.indexOf('{'), fin = texto.lastIndexOf('}');
-  const d = JSON.parse(texto.slice(ini, fin + 1));
+  let d = JSON.parse(texto.slice(ini, fin + 1));
+  const m = modismos_(d.caption);
+  if (m.length) d = reescribirNeutro_(sistema, d, m) || d;
   const tipos = ['amplio', 'tema', 'local', 'marca'];
   const hashtags = (Array.isArray(d.hashtags) ? d.hashtags : []).map(h => {
     const tag = String(h && h.tag !== undefined ? h.tag : h).replace(/^#/, '').replace(/\s+/g, '').toLowerCase().trim();
