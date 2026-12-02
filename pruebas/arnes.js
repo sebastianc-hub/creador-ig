@@ -6,7 +6,7 @@ const fuente = fs.readFileSync(process.argv[2], 'utf8');
 const props = { SHEET_ID: 'hoja', FOLDER_ID: 'carpeta', TOKEN: 'secreto123', GEMINI_API_KEY: 'k'.repeat(39),
                 IG_TOKEN: 'tok-moonna', IG_USER_ID: '111', IG_USERNAME: 'moonna_ig' };
 const correos = [], disparadores = [], llamadasIA = [], llamadasFotos = [];
-let respuestaFotos = [];
+let respuestaFotos = [], githubCae = false;
 let respuestaIA = () => ({ codigo: 500, texto: 'sin simular' });
 
 function Hoja(filas) {
@@ -71,13 +71,15 @@ const entorno = {
   UrlFetchApp: { fetch: (url, o) => {
     if (url.includes('generativelanguage')) { llamadasIA.push(JSON.parse(o.payload)); const r = respuestaIA();
       return { getResponseCode: () => r.codigo, getContentText: () => r.texto }; }
-    if (url.includes('api.github.com')) return { getResponseCode: () => 204, getContentText: () => '' };
+    if (url.includes('api.github.com')) return githubCae
+      ? { getResponseCode: () => 500, getContentText: () => JSON.stringify({ message: 'Failed to run workflow dispatch' }) }
+      : { getResponseCode: () => 204, getContentText: () => '' };
     if (url.startsWith('https://pixabay.com/api/')) { llamadasFotos.push(url); return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ hits: respuestaFotos }) }; }
     if (url.startsWith('https://pixabay.com/get/')) return { getResponseCode: () => 200, getBlob: () => ({ getBytes: () => [1, 2, 3], getContentType: () => 'image/jpeg' }) };
     throw new Error('llamada externa no simulada: ' + url.slice(0, 60)); } },
 };
 vm.createContext(entorno);
-vm.runInContext(fuente + '\n;this.__api = { doGet, doPost, reelDiario, verificarReel, avisarSinAprobadas, asegurarColumnas_, CUENTAS };', entorno);
+vm.runInContext(fuente + '\n;this.__api = { doGet, doPost, reelDiario, verificarReel, avisarSinAprobadas, asegurarColumnas_, CUENTAS, lanzarPronostico_, relanzarPronostico };', entorno);
 const A = entorno.__api;
 const get = (accion, cuenta, extra = {}) => JSON.parse(A.doGet({ parameter: Object.assign({ token: 'secreto123', accion }, cuenta ? { cuenta } : {}, extra) }).texto);
 const post = (accion, cuenta, cuerpo = {}) => JSON.parse(A.doPost({ parameter: Object.assign({ token: 'secreto123', accion }, cuenta ? { cuenta } : {}),
@@ -190,6 +192,26 @@ ok(post('foto_traer', 'moonna', { id: 'https://evil.test/x' }).error === 'Foto i
 respuestaFotos = [{ id: 78, largeImageURL: 'https://otro-sitio.test/get/x.jpg' }];
 ok(post('foto_traer', 'moonna', { id: '78' }).error === 'No se encontró esa foto', 'foto_traer no descarga de un dominio que no sea pixabay.com');
 ok(get('ping', 'moonna').fotos === true, 'ping: fotos=true con la llave puesta');
+
+// 11. GitHub rechaza el disparo del pronóstico (caso real 30-nov-2026): se relanza una vez; solo el segundo fallo avisa
+props.GITHUB_TOKEN = 'gh-123';
+const filasPron = () => hojas.publicaciones._d.filter(f => f[2] === 'pronostico').map(f => f[4]);
+githubCae = true; correos.length = 0; disparadores.length = 0;
+let antes = filasPron().length;
+A.lanzarPronostico_('05:45', false);
+ok(filasPron().slice(antes).join() === 'reintentando' && correos.length === 0 && disparadores.includes('relanzarPronostico') && props.PRON_RELANZAR === '05:45',
+   'primer rechazo: anota "reintentando", programa el relanzamiento y NO manda correo');
+githubCae = false; antes = filasPron().length; disparadores.length = 0;
+A.relanzarPronostico();
+ok(filasPron().slice(antes).join() === 'lanzado' && props.PRON_RELANZAR === undefined && disparadores.includes('verificarPronostico') && correos.length === 0,
+   'relanzamiento con GitHub de vuelta: lanzado, verificación programada, sin correo');
+githubCae = true; antes = filasPron().length; correos.length = 0; disparadores.length = 0;
+A.lanzarPronostico_('13:00', false); A.relanzarPronostico();
+ok(filasPron().slice(antes).join() === 'reintentando,falló' && correos.length === 1 && !disparadores.includes('verificarPronostico'),
+   'GitHub sigue caído: segundo fallo anota "falló" y manda UN correo');
+A.relanzarPronostico();
+ok(filasPron().length === antes + 2, 'relanzar sin nada pendiente no hace nada');
+githubCae = false;
 
 console.log(fallos ? '\n' + fallos + ' FALLAS' : '\nTodo pasó.');
 process.exit(fallos ? 1 : 0);

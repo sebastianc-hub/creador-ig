@@ -839,7 +839,7 @@ function instalarDisparadoresPronostico_(horarios) {
 /** Se corre UNA vez desde el editor (y cada vez que cambien las horas): crea los disparadores. */
 function instalarRutinas() {
   asegurarHojaPublicaciones_();
-  const mias = ['despertarPronostico', 'reintentarPronostico', 'verificarPronostico',
+  const mias = ['despertarPronostico', 'reintentarPronostico', 'verificarPronostico', 'relanzarPronostico',
                 'reelDiario', 'verificarReel', 'avisarSinAprobadas'];
   for (const t of ScriptApp.getProjectTriggers()) {
     if (mias.includes(t.getHandlerFunction())) ScriptApp.deleteTrigger(t);
@@ -876,6 +876,14 @@ function lanzarPronostico_(cuando, esReintento) {
     // En 25 min revisa cómo terminó.
     ScriptApp.newTrigger('verificarPronostico').timeBased().after(25 * 60 * 1000).create();
   } catch (err) {
+    // GitHub a veces rechaza el disparo con un 500 pasajero (caso real: 30-nov-2026, 05:45, esa corrida
+    // no salió). El primer rechazo no avisa: se relanza una vez a los 10 minutos. Solo el segundo avisa.
+    if (!esReintento) {
+      registrar_('pronostico', 'historia', 'reintentando', '', 'GitHub rechazó el disparo de las ' + cuando + '; se relanza en 10 min: ' + err.message);
+      PROPS.setProperty('PRON_RELANZAR', cuando);
+      ScriptApp.newTrigger('relanzarPronostico').timeBased().after(10 * 60 * 1000).create();
+      return;
+    }
     registrar_('pronostico', 'historia', 'falló', '', 'no se pudo lanzar (' + cuando + '): ' + err.message);
     avisar_('[Creador IG] No se pudo lanzar el pronóstico de ' + hoy,
             'Disparo de las ' + cuando + '.\n\nError: ' + err.message + '\n\n' +
@@ -883,6 +891,16 @@ function lanzarPronostico_(cuando, esReintento) {
             '; 2) el workflow activo en GitHub → Actions.\n\nPara publicar a mano: gh workflow run ' +
             WORKFLOW_PRONOSTICO + ' -R ' + REPO_PRONOSTICO + ' -f modo=normal');
   }
+}
+
+/** Disparador de un solo uso: segundo intento de un disparo que GitHub rechazó. */
+function relanzarPronostico() {
+  for (const t of ScriptApp.getProjectTriggers()) {
+    if (t.getHandlerFunction() === 'relanzarPronostico') ScriptApp.deleteTrigger(t);
+  }
+  const franja = PROPS.getProperty('PRON_RELANZAR');
+  PROPS.deleteProperty('PRON_RELANZAR');
+  if (franja) lanzarPronostico_(franja, true);
 }
 
 /** Disparador de un solo uso: busca la corrida posterior al último lanzamiento y anota el resultado.
