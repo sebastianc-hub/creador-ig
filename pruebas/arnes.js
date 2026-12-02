@@ -5,7 +5,8 @@ const fuente = fs.readFileSync(process.argv[2], 'utf8');
 
 const props = { SHEET_ID: 'hoja', FOLDER_ID: 'carpeta', TOKEN: 'secreto123', GEMINI_API_KEY: 'k'.repeat(39),
                 IG_TOKEN: 'tok-moonna', IG_USER_ID: '111', IG_USERNAME: 'moonna_ig' };
-const correos = [], disparadores = [], llamadasIA = [];
+const correos = [], disparadores = [], llamadasIA = [], llamadasFotos = [];
+let respuestaFotos = [];
 let respuestaIA = () => ({ codigo: 500, texto: 'sin simular' });
 
 function Hoja(filas) {
@@ -71,6 +72,8 @@ const entorno = {
     if (url.includes('generativelanguage')) { llamadasIA.push(JSON.parse(o.payload)); const r = respuestaIA();
       return { getResponseCode: () => r.codigo, getContentText: () => r.texto }; }
     if (url.includes('api.github.com')) return { getResponseCode: () => 204, getContentText: () => '' };
+    if (url.startsWith('https://pixabay.com/api/')) { llamadasFotos.push(url); return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ hits: respuestaFotos }) }; }
+    if (url.startsWith('https://pixabay.com/get/')) return { getResponseCode: () => 200, getBlob: () => ({ getBytes: () => [1, 2, 3], getContentType: () => 'image/jpeg' }) };
     throw new Error('llamada externa no simulada: ' + url.slice(0, 60)); } },
 };
 vm.createContext(entorno);
@@ -152,6 +155,41 @@ ok(get('historial', 'savia').every(r => r.proyecto !== 'pronostico'), 'lo que re
 // 8. Voz por cuenta
 post('voz_guardar', 'savia', { voz: 'Zephyr' });
 ok(get('voces', 'savia').defecto === 'Zephyr' && get('voces', 'moonna').defecto === 'Aoede', 'la voz de savia no cambia la de moonna');
+
+// 9. Crear imagen: la IA propone el contenido de la tarjeta y el backend lo valida
+respuestaIA = iaOk({ caption: 'Texto de prueba.', hashtags: [{ tag: 'automatizacion', tipo: 'amplio' }],
+  imagen: { plantilla: 'dato', etiqueta: 'Antes vs. ahora', titular: 'Menos horas en el catálogo.', apoyo: 'Medido en una semana', cifra: '70%', puntos: ['a'], busqueda: 'office desk!!' } });
+let s9 = post('sugerir_caption', 'moonna', { descripcion: 'Un script que ordena el catálogo', imagen: true });
+ok(s9.imagen.plantilla === 'frase' && s9.imagen.cifra === '', 'cifra que no está en la descripción: la tarjeta baja de "dato" a "frase" (no se publica un número inventado)');
+ok(s9.imagen.titular === 'Menos horas en el catálogo' && s9.imagen.busqueda === 'office desk', 'titular sin punto final y búsqueda saneada');
+s9 = post('sugerir_caption', 'moonna', { descripcion: 'Bajé 70% el tiempo de captura del catálogo', imagen: true });
+ok(s9.imagen.plantilla === 'dato' && s9.imagen.cifra === '70%', 'cifra presente en la descripción: se conserva "dato"');
+respuestaIA = iaOk({ caption: 'x', hashtags: [], imagen: { plantilla: 'lista', titular: 'Tres pasos', puntos: ['uno'] } });
+ok(post('sugerir_caption', 'moonna', { descripcion: 'pasos', imagen: true }).imagen.plantilla === 'frase', 'lista con un solo punto baja a "frase"');
+respuestaIA = iaOk({ caption: 'x', hashtags: [], imagen: { plantilla: 'borrar_todo', titular: '' } });
+s9 = post('sugerir_caption', 'moonna', { descripcion: 'mi descripción', imagen: true });
+ok(s9.imagen.plantilla === 'frase' && s9.imagen.titular === 'mi descripción', 'plantilla desconocida y titular vacío: valores seguros');
+ok(post('sugerir_caption', 'moonna', { descripcion: 'sin tarjeta' }).imagen === undefined, 'sin pedir imagen no se devuelve tarjeta (la app vieja en caché no cambia)');
+let vistos = 0;
+respuestaIA = () => (vistos++ === 0
+  ? iaOk({ caption: 'Mucha chamba esta semana.', hashtags: [], imagen: { plantilla: 'frase', titular: 'La neta del catálogo' } })()
+  : iaOk({ caption: 'Mucho trabajo esta semana.', hashtags: [], imagen: { plantilla: 'frase', titular: 'La verdad del catálogo' } })());
+s9 = post('sugerir_caption', 'moonna', { descripcion: 'catálogo', imagen: true });
+ok(vistos === 2 && s9.caption === 'Mucho trabajo esta semana.' && s9.imagen.titular === 'La verdad del catálogo', 'modismos en caption o en la tarjeta: una reescritura en neutro');
+
+// 10. Fotos de fondo: sin llave lo dice; con llave, solo por palabras o por id (nunca por URL)
+ok(/PIXABAY_API_KEY/.test(post('fotos_buscar', 'moonna', { q: 'office' }).error || ''), 'sin PIXABAY_API_KEY: error claro, no truena');
+ok(get('ping', 'moonna').fotos === false && get('ping', 'moonna').clave === undefined, 'ping: fotos=false sin llave y ya no expone parte de la llave de Gemini');
+props.PIXABAY_API_KEY = 'pix-123';
+respuestaFotos = [{ id: 77, previewURL: 'https://cdn.pixabay.com/p.jpg', imageWidth: 3000, imageHeight: 4000, largeImageURL: 'https://pixabay.com/get/abc_1280.jpg' }];
+const f10 = post('fotos_buscar', 'moonna', { q: 'office <script> desk' });
+ok(f10.fotos.length === 1 && f10.fotos[0].id === '77' && f10.fotos[0].url === undefined, 'fotos_buscar devuelve id y miniatura, no direcciones para descargar');
+ok(/q=office%20script%20desk/.test(llamadasFotos[llamadasFotos.length - 1]), 'la búsqueda se sanea antes de ir a Pixabay');
+ok(post('foto_traer', 'moonna', { id: '77' }).base64 === 'AAAA', 'foto_traer por id devuelve la imagen');
+ok(post('foto_traer', 'moonna', { id: 'https://evil.test/x' }).error === 'Foto inválida', 'foto_traer rechaza cualquier cosa que no sea un id numérico');
+respuestaFotos = [{ id: 78, largeImageURL: 'https://otro-sitio.test/get/x.jpg' }];
+ok(post('foto_traer', 'moonna', { id: '78' }).error === 'No se encontró esa foto', 'foto_traer no descarga de un dominio que no sea pixabay.com');
+ok(get('ping', 'moonna').fotos === true, 'ping: fotos=true con la llave puesta');
 
 console.log(fallos ? '\n' + fallos + ' FALLAS' : '\nTodo pasó.');
 process.exit(fallos ? 1 : 0);

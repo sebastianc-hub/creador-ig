@@ -11,172 +11,252 @@
 <link rel="icon" type="image/png" sizes="512x512" href="icono-512.png">
 <title>Creador IG · MÖÖnna</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  /* ===== Marca MÖÖnna · identidad v2 ===== */
+  /* ============================================================
+     Sistema de diseño · Creador IG (identidad MÖÖnna v2)
+     Tokens: color, radios, alturas táctiles (44 px mínimo), foco visible.
+     Un solo archivo sirve teléfono (menú deslizable) y PC (menú fijo a la izquierda, contenido en columnas).
+     ============================================================ */
   :root {
     --blue-100:#E6F0FB; --blue-200:#CDE2F6; --blue-300:#AFCFEE; --blue-400:#8CB4E0; --blue-700:#47709F; --blue-900:#2C4460;
-    --bg:#FFFFFF; --bg-suave:#F5FAFF; --ink:#2C4460; --texto:#47709F; --sutil:#8CB4E0; --line:#E6F0FB; --line-fuerte:#CDE2F6;
+    --bg:#FFFFFF; --bg-suave:#F5FAFF; --ink:#2C4460; --texto:#47709F; --sutil:#6F93BD; --line:#E6F0FB; --line-fuerte:#CDE2F6;
     --primario:#2C4460; --primario-texto:#FFFFFF; --secundario:#47709F;
-    --rec:#E05A5A; --rec-suave:#F08A8A; --ok:#2E8B5A; --espera:#C98A1A; --error:#C84B4B;
-    --seg-bg:#E6F0FB; --seg-activo:#FFFFFF; --sombra:0 1px 3px rgba(44,68,96,.1);
+    --rec:#E05A5A; --rec-suave:#F08A8A; --ok:#22774A; --espera:#9A6A0E; --error:#B93F3F;
+    --ok-bg:#E4F3EA; --espera-bg:#FBF1DC; --error-bg:#FBE6E6;
+    --seg-bg:#E6F0FB; --sombra:0 1px 3px rgba(44,68,96,.12);
+    --radio:18px; --radio-chico:10px; --lado:268px;
     color-scheme: light; /* siempre tema claro (decisión de marca) */
   }
-  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html { -webkit-text-size-adjust:100%; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 Manrope, system-ui, sans-serif; padding-bottom:env(safe-area-inset-bottom); }
-  a { color:var(--texto); } a:hover { color:var(--ink); }
-  header { padding:calc(14px + env(safe-area-inset-top)) 20px 0; max-width:720px; margin:auto; }
-  .marca { display:flex; align-items:center; gap:12px; }
-  .marca svg { flex-shrink:0; }
-  .marca .lockup { display:flex; flex-direction:column; }
-  .marca .nombre { font-weight:300; font-size:18px; color:var(--texto); line-height:1; }
-  .marca .app { font-size:9px; color:var(--sutil); letter-spacing:.4em; text-transform:uppercase; font-weight:500; margin-top:3px; white-space:nowrap; }
-  .marca .icono { border:0; background:none; color:var(--texto); font-size:22px; min-height:44px; min-width:44px; padding:0; line-height:1; }
-  .marca .icono.girando { animation:giro 1s linear infinite; }
-  .marca .icono.menu { margin-left:auto; font-size:26px; letter-spacing:1px; }
-  @keyframes giro { to { transform:rotate(360deg); } }
-  h1 { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); margin:0; }
-  .seccion-titulo { display:flex; align-items:baseline; gap:10px; margin:16px 0 0; }
-  .seccion-titulo h2 { margin:0; font-size:26px; font-weight:300; }
-  .seccion-titulo span { color:var(--sutil); font-size:13px; }
-  main { max-width:720px; margin:auto; padding:0 0 48px; }
-  section > .barra { padding:0 20px; }
-
-  /* Menú lateral */
-  #velo { position:fixed; inset:0; background:rgba(44,68,96,.45); opacity:0; pointer-events:none; transition:opacity .2s; z-index:20; }
-  #menu { position:fixed; top:0; bottom:0; left:0; width:min(82vw, 320px); background:var(--bg); z-index:21; transform:translateX(-102%); transition:transform .22s ease; display:flex; flex-direction:column; padding:calc(18px + env(safe-area-inset-top)) 0 calc(18px + env(safe-area-inset-bottom)); box-shadow:0 0 30px rgba(44,68,96,.25); }
-  body.menu-abierto #velo { opacity:1; pointer-events:auto; }
-  body.menu-abierto #menu { transform:none; }
-  #menu .cab { display:flex; align-items:center; gap:12px; padding:0 22px 18px; border-bottom:1px solid var(--line); }
-  #menu .cab .nombre { font-weight:300; font-size:20px; color:var(--texto); }
-  #menu .cab .app { font-size:9px; color:var(--sutil); letter-spacing:.4em; text-transform:uppercase; }
-  #menu nav { display:flex; flex-direction:column; padding:10px 0; flex:1; min-height:0; overflow-y:auto; }
-  #menu nav .grupo { padding:16px 22px 6px; font-size:11px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; color:#47709F; display:flex; align-items:center; gap:8px; }
-  #menu nav .grupo.savia { color:#61752A; border-top:1px solid var(--line); margin-top:8px; }
-  #menu nav .grupo small { margin-left:auto; font-weight:500; letter-spacing:0; text-transform:none; color:var(--sutil); }
-  #menu nav button[data-cuenta="savia"].activo { background:#F6F7F0; color:#4A5424; }
-
   /* Cuenta Comunidad Savia: misma app, paleta olivo de Savia para que se note en qué cuenta se publica */
   body.cuenta-savia {
     --blue-100:#EEF1DE; --blue-200:#E3E8C3; --blue-300:#C9D29A; --blue-400:#9FB061; --blue-700:#61752A; --blue-900:#333A17;
     --bg-suave:#F6F7F0; --ink:#333A17; --texto:#61752A; --sutil:#686D55; --line:#E9EBDD; --line-fuerte:#D4D7C0;
-    --primario:#4A5424; --secundario:#61752A; --seg-bg:#E3E8C3; --sombra:0 1px 3px rgba(51,58,23,.12);
+    --primario:#4A5424; --secundario:#61752A; --seg-bg:#E3E8C3; --sombra:0 1px 3px rgba(51,58,23,.14);
   }
-  /* En Savia el encabezado lleva su logotipo oficial ("Savia" en cursiva, el del icono de la app), no el isotipo de MÖÖnna */
-  body.cuenta-savia .iso-moonna { display:none; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 Manrope, system-ui, sans-serif; }
+  a { color:var(--texto); } a:hover { color:var(--ink); }
+  :focus-visible { outline:3px solid var(--blue-400); outline-offset:2px; border-radius:6px; }
+  h1 { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); margin:0; }
+  .oculto { display:none !important; }
+
+  /* ---------- Estructura ---------- */
+  .lienzo { min-height:100dvh; padding-bottom:env(safe-area-inset-bottom); }
+  header { padding:calc(12px + env(safe-area-inset-top)) 16px 0; max-width:780px; margin:auto; }
+  main { padding:0 16px 72px; max-width:780px; margin:auto; }
+  main > section { padding-top:16px; display:flex; flex-direction:column; gap:14px; }
+  .marca { display:flex; align-items:center; gap:12px; }
+  .marca svg { flex-shrink:0; }
+  .marca .lockup { display:flex; flex-direction:column; margin-right:auto; }
+  .marca .nombre { font-weight:300; font-size:18px; color:var(--texto); line-height:1; }
   .marca .nombre img.logotipo { height:26px; width:auto; vertical-align:-7px; margin-left:3px; }
+  .marca .app { font-size:9px; color:var(--sutil); letter-spacing:.4em; text-transform:uppercase; font-weight:600; margin-top:3px; white-space:nowrap; }
+  body.cuenta-savia .iso-moonna { display:none; }
+  .icono { border:0; background:none; color:var(--texto); font-size:22px; min-height:44px; min-width:44px; padding:0; line-height:1; border-radius:12px; }
+  .icono:hover { background:var(--bg-suave); }
+  .icono.girando { animation:giro 1s linear infinite; }
+  .icono.menu { font-size:26px; letter-spacing:1px; }
+  @keyframes giro { to { transform:rotate(360deg); } }
+  #cuenta-pildora { display:none; }
+  .seccion-titulo { display:flex; align-items:baseline; gap:10px; margin:14px 0 0; flex-wrap:wrap; }
+  .seccion-titulo h2 { margin:0; font-size:28px; font-weight:300; line-height:1.15; }
+  .seccion-titulo span { color:var(--sutil); font-size:13px; }
 
-  /* Esqueleto de carga (en lugar de un "Cargando…") */
-  .esq { height:92px; margin:16px 20px 0; border-radius:14px; background:var(--line); animation:esq 1.1s ease-in-out infinite alternate; }
-  .esq:nth-child(2) { animation-delay:.15s; } .esq:nth-child(3) { animation-delay:.3s; }
-  @keyframes esq { from { opacity:.45; } to { opacity:1; } }
-  @media (prefers-reduced-motion: reduce) { .esq { animation:none; } }
-  #menu nav button { border:0; background:none; text-align:left; padding:13px 22px; font-size:17px; color:var(--ink); display:flex; align-items:center; gap:14px; }
-  #menu nav button.activo { background:var(--bg-suave); font-weight:600; color:var(--blue-700); }
-  #menu nav button small { margin-left:auto; color:var(--sutil); font-size:12px; }
-  #menu .pie { margin-top:auto; padding:14px 22px 0; font-size:11px; color:var(--sutil); letter-spacing:.06em; }
+  /* ---------- Menú: deslizable en teléfono, fijo en PC ---------- */
+  #velo { position:fixed; inset:0; background:rgba(44,68,96,.45); opacity:0; pointer-events:none; transition:opacity .2s; z-index:20; }
+  #menu { position:fixed; top:0; bottom:0; left:0; width:min(84vw, 320px); background:var(--bg); z-index:21; transform:translateX(-102%); transition:transform .22s ease; display:flex; flex-direction:column; padding:calc(18px + env(safe-area-inset-top)) 0 calc(14px + env(safe-area-inset-bottom)); box-shadow:0 0 30px rgba(44,68,96,.25); }
+  body.menu-abierto #velo { opacity:1; pointer-events:auto; }
+  body.menu-abierto #menu { transform:none; }
+  #menu .cab { display:flex; align-items:center; gap:12px; padding:0 22px 16px; border-bottom:1px solid var(--line); }
+  #menu .cab .nombre { font-weight:300; font-size:20px; color:#47709F; line-height:1.1; }
+  #menu .cab .app { font-size:9px; color:#6F93BD; letter-spacing:.4em; text-transform:uppercase; font-weight:600; }
+  #menu nav { display:flex; flex-direction:column; padding:8px 10px; flex:1; min-height:0; overflow-y:auto; gap:2px; }
+  #menu nav button { border:0; background:none; text-align:left; padding:0 14px; min-height:46px; font-size:16px; color:var(--ink); display:flex; align-items:center; gap:10px; border-radius:12px; width:100%; }
+  #menu nav button:hover { background:var(--bg-suave); }
+  #menu nav button small { margin-left:auto; color:var(--sutil); font-size:12px; font-weight:500; }
+  #menu nav .items { display:none; flex-direction:column; gap:2px; padding-bottom:6px; }
+  body:not(.cuenta-savia) #menu nav .items[data-cuenta="moonna"], body.cuenta-savia #menu nav .items[data-cuenta="savia"] { display:flex; }
+  #menu nav .items button.activo { background:var(--blue-100); font-weight:600; color:var(--blue-900); }
+  #menu nav .grupo { margin-top:8px; font-size:11px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; color:#47709F; min-height:44px; }
+  #menu nav .grupo.savia { color:#61752A; }
+  #menu nav .grupo .punto { width:9px; height:9px; border-radius:50%; background:currentColor; opacity:.35; flex-shrink:0; }
+  #menu nav .grupo small { letter-spacing:0; text-transform:none; }
+  body:not(.cuenta-savia) #menu nav .grupo:not(.savia) .punto, body.cuenta-savia #menu nav .grupo.savia .punto { opacity:1; }
+  body:not(.cuenta-savia) #menu nav .grupo:not(.savia) small, body.cuenta-savia #menu nav .grupo.savia small { display:none; }
+  #menu .pie { padding:12px 22px 0; font-size:10px; color:#6F93BD; letter-spacing:.08em; border-top:1px solid var(--line); }
 
-  /* Controles */
+  /* ---------- Controles ---------- */
   input, select, button, textarea { font:inherit; color:var(--ink); }
   button { cursor:pointer; min-height:44px; }
-  button:disabled { opacity:.55; cursor:wait; }
-  .barra { display:flex; gap:10px; margin:20px 0 0; flex-wrap:wrap; align-items:center; }
-  .pedido { display:flex; flex-direction:column; align-items:stretch; gap:10px; margin:20px 20px 0; }
-  .campo { width:100%; display:flex; align-items:center; gap:10px; border-bottom:1.5px solid var(--line-fuerte); padding:10px 0; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  button.primario, a.primario { min-height:50px; padding:0 20px; border:0; border-radius:var(--radio-chico); background:var(--primario); color:var(--primario-texto); font-weight:600; font-size:16px; display:inline-flex; align-items:center; justify-content:center; gap:10px; text-decoration:none; }
+  button.primario:hover:not(:disabled) { filter:brightness(1.12); }
+  button.secundario, a.secundario, label.secundario { min-height:46px; padding:0 16px; border:1.5px solid var(--line-fuerte); border-radius:var(--radio-chico); background:var(--bg); color:var(--ink); font-size:15px; display:inline-flex; align-items:center; justify-content:center; gap:8px; text-decoration:none; cursor:pointer; }
+  button.secundario:hover:not(:disabled), a.secundario:hover, label.secundario:hover { background:var(--bg-suave); }
+  button.sutil { min-height:44px; padding:0 12px; border:0; background:transparent; color:var(--texto); font-size:15px; border-radius:var(--radio-chico); }
+  button.sutil:hover:not(:disabled) { background:var(--bg-suave); }
+  button.peligro { color:var(--error); }
+  button.enlace { border:0; background:none; padding:0; min-height:44px; color:var(--texto); font-size:13px; font-weight:600; text-align:left; }
+  .ancho { width:100%; }
+  .punto-rec { width:10px; height:10px; border-radius:50%; background:var(--rec-suave); display:inline-block; }
+  .campo { width:100%; display:flex; align-items:center; gap:10px; border-bottom:1.5px solid var(--line-fuerte); padding:8px 0; min-height:48px; }
+  .campo:focus-within { border-bottom-color:var(--blue-700); }
   .campo label { color:var(--sutil); font-size:13px; white-space:nowrap; min-width:72px; }
   .campo input, .campo select { flex:1; min-width:0; border:0; background:transparent; font-size:16px; padding:4px 0; outline:none; color:var(--ink); }
-  .campo input::placeholder { color:var(--sutil); }
-  .campo select { color:var(--ink); font-weight:500; -webkit-appearance:none; appearance:none; }
+  .campo input::placeholder, textarea::placeholder { color:var(--sutil); opacity:.85; }
+  .campo select { font-weight:500; -webkit-appearance:none; appearance:none; }
   .campo select.corto { flex:0 0 auto; color:var(--texto); font-weight:600; font-size:15px; }
-  button.primario { height:50px; padding:0 20px; border:0; border-radius:10px; background:var(--primario); color:var(--primario-texto); font-weight:600; font-size:16px; display:inline-flex; align-items:center; justify-content:center; gap:10px; }
-  .pedido button.primario { width:100%; }
-  button.secundario { height:46px; padding:0 16px; border:1.5px solid var(--line-fuerte); border-radius:10px; background:var(--bg); color:var(--ink); font-size:15px; }
-  button.sutil { height:46px; padding:0 14px; border:0; background:transparent; color:var(--texto); font-size:15px; }
-  button.peligro { color:var(--error); }
-  .punto-rec { width:10px; height:10px; border-radius:50%; background:var(--rec-suave); display:inline-block; }
-  #aviso { color:var(--texto); font-size:13px; min-height:1.5em; padding:6px 20px 0; }
+  textarea.caption { width:100%; font-size:15px; line-height:1.5; background:var(--bg-suave); border:1.5px solid var(--line-fuerte); border-radius:12px; padding:12px; resize:vertical; }
+  textarea.caption:focus { outline:none; border-color:var(--blue-700); }
+  .nota { color:var(--sutil); font-size:13px; margin:0; }
+  .nota b { color:var(--texto); font-weight:600; }
+  .aviso-error { color:var(--error); font-size:13px; margin:0; min-height:1.2em; }
+  .rotulo { font-size:11px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; color:var(--sutil); margin:0; }
 
-  /* Aviso flotante (sustituye a alert) */
+  /* Selector de 2 a 4 opciones */
+  .seg { display:flex; background:var(--seg-bg); border-radius:12px; padding:4px; gap:4px; }
+  .seg button { flex:1; border:0; background:transparent; border-radius:9px; min-height:40px; padding:0 10px; font-size:14px; color:var(--texto); white-space:nowrap; }
+  .seg button.activo { background:var(--bg); color:var(--ink); font-weight:600; box-shadow:var(--sombra); }
+  .seg button:disabled { opacity:.4; }
+  /* Filtros de lista (se deslizan si no caben) */
+  .filtros { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; }
+  .filtros::-webkit-scrollbar { display:none; }
+  .filtros button { border:1.5px solid var(--line-fuerte); border-radius:999px; background:var(--bg); padding:0 14px; color:var(--texto); font-size:14px; white-space:nowrap; min-height:40px; }
+  .filtros button.activo { background:var(--primario); border-color:var(--primario); color:#fff; font-weight:600; }
+  .filtros button small { opacity:.75; margin-left:4px; }
+
+  /* ---------- Contenedores ---------- */
+  .panel { border:1.5px solid var(--line-fuerte); border-radius:var(--radio); padding:18px; background:var(--bg); display:flex; flex-direction:column; gap:12px; min-width:0; }
+  .panel h3 { margin:0; font-size:20px; font-weight:400; line-height:1.25; text-wrap:pretty; }
+  .rejilla { display:grid; gap:14px; grid-template-columns:minmax(0, 1fr); }
+  .columna { display:flex; flex-direction:column; gap:14px; min-width:0; }
+  .dos { display:flex; flex-direction:column; gap:14px; }
+  .acciones { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .acciones .empuja { margin-left:auto; }
+  .acciones .extra { display:none; flex-basis:100%; gap:8px; flex-wrap:wrap; }
+  .acciones.abierta .extra { display:flex; }
+  .vacio { color:var(--sutil); text-align:center; padding:36px 16px; font-size:15px; line-height:1.6; border:1.5px dashed var(--line-fuerte); border-radius:var(--radio); display:flex; flex-direction:column; align-items:center; gap:12px; }
+  .vacio p { margin:0; }
+  /* Esqueleto de carga (en lugar de un texto de espera) */
+  .esq { height:120px; border-radius:var(--radio); background:var(--line); animation:esq 1.1s ease-in-out infinite alternate; }
+  .esq:nth-child(2) { animation-delay:.15s; } .esq:nth-child(3) { animation-delay:.3s; }
+  .esq.chica { height:44px; border-radius:12px; }
+  @keyframes esq { from { opacity:.45; } to { opacity:1; } }
+  @media (prefers-reduced-motion: reduce) { .esq, .icono.girando { animation:none; } #menu, #velo, #toast { transition:none; } }
+
+  /* Píldoras de estado */
+  .pildora { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; padding:3px 10px; border-radius:999px; background:var(--blue-100); color:var(--texto); white-space:nowrap; }
+  .pildora.ok { background:var(--ok-bg); color:var(--ok); } .pildora.espera { background:var(--espera-bg); color:var(--espera); } .pildora.mal { background:var(--error-bg); color:var(--error); }
+  .pildora.neutra { background:transparent; border:1.5px solid var(--line-fuerte); color:var(--sutil); font-weight:500; }
+  .ok { color:var(--ok); } .mal { color:var(--error); } .espera { color:var(--espera); }
+
+  /* Aviso flotante y confirmación dentro de la tarjeta (nunca ventanas nativas) */
   #toast { position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%) translateY(20px); background:var(--blue-900); color:#fff; padding:12px 18px; border-radius:12px; font-size:14px; max-width:min(92vw, 520px); opacity:0; pointer-events:none; transition:all .2s; z-index:30; text-align:center; }
   #toast.visible { opacity:1; transform:translateX(-50%); }
   #toast.error { background:var(--error); }
-
-  /* Confirmación dentro de la tarjeta (sustituye a confirm) */
   .confirmar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:var(--bg-suave); border:1.5px solid var(--line-fuerte); border-radius:12px; padding:10px 12px; width:100%; }
   .confirmar span { flex:1; font-size:14px; color:var(--ink); min-width:160px; }
-  .confirmar button { min-height:40px; height:40px; }
 
-  /* Filtros */
-  .filtros { display:flex; gap:18px; padding:14px 20px 0; border-bottom:1px solid var(--line); overflow-x:auto; scrollbar-width:none; }
-  .filtros::-webkit-scrollbar { display:none; }
-  .filtros button { border:0; border-radius:0; background:none; padding:0 0 10px; color:var(--texto); font-size:14px; white-space:nowrap; border-bottom:2px solid transparent; min-height:0; }
-  .filtros button.activo { color:var(--ink); font-weight:600; border-bottom-color:var(--primario); }
-
-  /* Tarjetas → filas con línea */
-  .tarjeta { padding:20px 20px 22px; border-bottom:1px solid var(--line); display:flex; flex-direction:column; gap:10px; }
-  .tarjeta h3 { margin:0; font-size:24px; font-weight:300; line-height:1.2; text-wrap:pretty; }
-  .meta { color:var(--texto); font-size:12px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
-  .meta > * { white-space:nowrap; }
-  .meta > *:not(:last-child)::after { content:"·"; color:var(--line-fuerte); margin-left:10px; }
-  .meta .pilar { font-weight:600; }
-  .chip { border:0; padding:0; }
+  /* ---------- Tarjetas de idea y de grabación ---------- */
+  .tarjeta .meta { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .tarjeta .meta .fecha { margin-left:auto; color:var(--sutil); font-size:12px; }
+  .tarjeta.usada, .tarjeta.descartada { background:var(--bg-suave); }
+  .tarjeta.descartada h3, .tarjeta.descartada .gancho { opacity:.6; }
   .gancho { margin:0; font-size:16px; font-weight:600; line-height:1.4; }
-  .guion { white-space:pre-wrap; margin:0; font-size:14px; line-height:1.55; color:var(--texto); padding-left:12px; border-left:2px solid var(--line-fuerte); }
-  .nota { color:var(--sutil); font-size:13px; margin:0; }
-  .nota b { color:var(--texto); font-weight:600; }
-  .acciones { display:flex; gap:8px; margin-top:6px; flex-wrap:wrap; align-items:center; }
-  .acciones .empuja { margin-left:auto; }
-  .usada { opacity:.6; } .descartada { opacity:.4; }
-  .aprobada .meta::before { content:"✓ aprobada"; color:var(--ok); font-weight:600; }
-  .vacio { color:var(--sutil); text-align:center; padding:48px 20px; font-size:15px; line-height:1.6; }
-  .estado-transcribiendo { color:var(--espera); font-weight:600; } .estado-transcrito { color:var(--ok); font-weight:600; } .estado-error { color:var(--error); font-weight:600; }
-  .meta .fecha { margin-left:auto; color:var(--sutil); }
-  .meta .fecha::before { content:none; }
+  .guion { white-space:pre-wrap; margin:0; font-size:14px; line-height:1.55; color:var(--texto); padding-left:12px; border-left:2px solid var(--line-fuerte); overflow-wrap:anywhere; }
+  .guion.corto { display:-webkit-box; -webkit-line-clamp:5; -webkit-box-orient:vertical; overflow:hidden; }
+  details.detalles summary { cursor:pointer; color:var(--texto); font-size:13px; font-weight:600; min-height:44px; display:flex; align-items:center; }
+  details.detalles p { margin:6px 0 0; font-size:13px; color:var(--sutil); }
+  details.detalles p b { color:var(--texto); }
   audio { width:100%; height:40px; border-radius:10px; }
-  .video { position:relative; width:min(100%, 300px); aspect-ratio:9/16; border-radius:14px; overflow:hidden; background:var(--blue-900); margin:4px auto 0; }
-  .video iframe, .video video { position:absolute; inset:0; width:100%; height:100%; border:0; background:#000; }
-  textarea.caption { width:100%; font:inherit; font-size:14px; line-height:1.5; color:var(--ink); background:var(--bg-suave); border:1.5px solid var(--line-fuerte); border-radius:12px; padding:12px; resize:vertical; }
-  .estado-publicando { color:var(--espera); font-weight:600; } .estado-error_publicar { color:var(--error); font-weight:600; }
-  .estado-por_editar, .estado-editando { color:var(--espera); font-weight:600; } .estado-listo, .estado-publicado { color:var(--ok); font-weight:600; } .estado-error_video { color:var(--error); font-weight:600; }
-  .oculto { display:none !important; }
+  .video { position:relative; width:min(100%, 170px); aspect-ratio:9/16; border-radius:14px; overflow:hidden; background:var(--blue-900); margin:2px auto 0; }
+  .video.foto { aspect-ratio:4/5; width:min(100%, 220px); }
+  .video:has(video), .video:has(iframe) { width:min(100%, 300px); }
+  .video iframe, .video video, .video img { position:absolute; inset:0; width:100%; height:100%; border:0; object-fit:cover; }
+  .video video { background:#000; object-fit:contain; }
+  .video .reproducir { position:absolute; inset:0; margin:auto; width:64px; height:64px; border-radius:50%; border:0; background:rgba(255,255,255,.92); color:var(--blue-900); font-size:22px; padding-left:4px; box-shadow:0 2px 12px rgba(0,0,0,.3); }
 
-  /* Proyectos */
-  .proyecto { margin:16px 20px 0; border:1.5px solid var(--line-fuerte); border-radius:18px; padding:18px 20px; display:flex; flex-direction:column; gap:8px; }
-  .proyecto h3 { margin:0; font-size:22px; font-weight:400; }
+  /* ---------- Hoy ---------- */
+  .sigue { background:var(--primario); color:#fff; border:0; }
+  .sigue .rotulo { color:rgba(255,255,255,.7); }
+  .sigue h3 { font-size:22px; font-weight:400; }
+  .sigue p { margin:0; color:rgba(255,255,255,.85); font-size:14px; }
+  .sigue button.primario { background:#fff; color:var(--primario); align-self:flex-start; }
+  .sigue.bien { background:var(--bg-suave); color:var(--ink); border:1.5px solid var(--line-fuerte); }
+  .sigue.bien .rotulo { color:var(--sutil); } .sigue.bien p { color:var(--texto); }
+  .sigue.bien button.primario { background:var(--primario); color:#fff; }
+  .cifras { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; }
+  .cifra { border:1.5px solid var(--line-fuerte); border-radius:14px; padding:12px 12px 10px; background:var(--bg); text-align:left; display:flex; flex-direction:column; gap:2px; min-height:84px; }
+  .cifra:hover { background:var(--bg-suave); }
+  .cifra b { font-size:30px; font-weight:300; line-height:1.1; }
+  .cifra span { font-size:12px; color:var(--sutil); line-height:1.3; }
+  .cifra.alerta b { color:var(--error); }
+  .agenda .fila { display:grid; grid-template-columns:54px 1fr auto; gap:10px; align-items:center; padding:8px 0; border-top:1px solid var(--line); font-size:14px; }
+  .agenda .fila:first-of-type { border-top:0; }
+  .agenda .fila .h { font-variant-numeric:tabular-nums; color:var(--sutil); font-weight:600; }
+  .agenda .fila small { display:block; color:var(--sutil); font-size:12px; }
+
+  /* ---------- Proyectos, historial, eventos ---------- */
   .proyecto .que { color:var(--texto); font-size:14px; margin:0; line-height:1.5; }
-  .proyecto .dato { display:flex; justify-content:space-between; gap:12px; font-size:14px; border-top:1px solid var(--line); padding-top:8px; }
-  .proyecto .dato span:first-child { color:var(--sutil); }
-  .proyecto .dato b { font-weight:600; }
-  .ok { color:var(--ok); } .mal { color:var(--error); } .espera { color:var(--espera); }
-
-  /* Historial */
-  .dia { padding:14px 20px; border-bottom:1px solid var(--line); }
-  .dia h4 { margin:0 0 6px; font-size:15px; font-weight:600; display:flex; justify-content:space-between; }
+  .proyecto .dato { display:flex; justify-content:space-between; gap:12px; font-size:14px; border-top:1px solid var(--line); padding-top:10px; }
+  .proyecto .dato > span:first-child { color:var(--sutil); }
+  .proyecto .dato b { font-weight:600; text-align:right; }
+  .proyecto .dato.bloque { flex-direction:column; align-items:stretch; gap:8px; }
+  .proyecto .dato.bloque b { text-align:left; }
+  .ficha-hora { display:inline-flex; align-items:center; border:1.5px solid var(--line-fuerte); border-radius:999px; padding-left:14px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .ficha-hora button { min-height:44px; min-width:44px; border:0; background:none; color:var(--error); font-size:18px; border-radius:999px; }
+  .voz { display:flex; align-items:center; gap:10px; min-height:48px; cursor:pointer; }
+  .voz input { width:20px; height:20px; accent-color:var(--blue-700); flex-shrink:0; }
+  .voz > span { flex:1; } .voz small { color:var(--sutil); }
+  .dia h4 { margin:0; font-size:15px; font-weight:600; display:flex; justify-content:space-between; gap:10px; }
   .dia h4 small { color:var(--sutil); font-weight:400; }
   .linea { display:grid; grid-template-columns:22px 1fr auto; gap:8px; align-items:baseline; font-size:14px; padding:3px 0; }
-  .linea .motivo { grid-column:2 / span 2; color:var(--sutil); font-size:12px; }
-  .linea .hora { color:var(--sutil); font-size:12px; }
+  .linea .motivo { grid-column:2 / span 2; color:var(--sutil); font-size:12px; overflow-wrap:anywhere; }
+  .linea .hora { color:var(--sutil); font-size:12px; font-variant-numeric:tabular-nums; }
+  .evento { display:flex; gap:12px; align-items:center; padding:10px 0; border-top:1px solid var(--line); }
+  .evento:first-child { border-top:0; }
+  .evento .f { min-width:56px; font-weight:600; color:var(--blue-700); font-variant-numeric:tabular-nums; }
+  .evento .d { flex:1; min-width:0; } .evento .d p { margin:0; } .evento .d small { color:var(--sutil); }
 
-  /* Eventos */
-  .evento { padding:14px 20px; border-bottom:1px solid var(--line); display:flex; gap:12px; align-items:flex-start; }
-  .evento .f { min-width:64px; font-weight:600; color:var(--blue-700); }
-  .evento .d { flex:1; } .evento .d p { margin:0; } .evento .d small { color:var(--sutil); }
+  /* ---------- Publicar ahora ---------- */
+  .publicar { display:flex; flex-direction:column; gap:14px; }
+  .paso > .cab { display:flex; align-items:center; gap:10px; }
+  .paso > .cab .n { width:26px; height:26px; border-radius:50%; background:var(--blue-100); color:var(--blue-900); font-size:13px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .paso > .cab h3 { font-size:17px; font-weight:600; }
+  .suelta { border:1.5px dashed var(--blue-400); border-radius:14px; min-height:92px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; text-align:center; padding:14px; cursor:pointer; background:var(--bg-suave); color:var(--blue-900); font-weight:600; position:relative; }
+  .suelta:hover, .suelta.encima { background:var(--blue-100); }
+  .suelta small { font-weight:400; color:var(--sutil); }
+  .suelta input, .archivo-oculto { position:absolute; width:1px; height:1px; opacity:0; }
+  .vista .telefono { border:1.5px solid var(--line-fuerte); border-radius:22px; padding:12px; background:var(--bg); display:flex; flex-direction:column; gap:10px; max-width:420px; margin:0 auto; width:100%; }
+  .vista .tel-cab { display:flex; align-items:center; gap:8px; font-size:13px; }
+  .vista .avatar { width:28px; height:28px; border-radius:50%; background:var(--blue-200); border:1.5px solid var(--blue-400); }
+  .vista .marco { border-radius:12px; overflow:hidden; background:var(--bg-suave); position:relative; }
+  .vista .marco canvas, .vista .marco img, .vista .marco video { width:100%; height:auto; display:block; }
+  .vista .marco .hueco { aspect-ratio:4/5; display:flex; align-items:center; justify-content:center; text-align:center; padding:24px; color:var(--sutil); font-size:14px; }
+  .vista .tel-texto { margin:0; font-size:13px; white-space:pre-wrap; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; color:var(--ink); }
+  .miniaturas { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; }
+  .miniaturas button { padding:0; border:2px solid transparent; border-radius:10px; overflow:hidden; aspect-ratio:3/4; background:var(--line); min-height:0; }
+  .miniaturas button img { width:100%; height:100%; object-fit:cover; display:block; }
+  .miniaturas button.elegida { border-color:var(--blue-700); }
+  .miniaturas button[aria-busy="true"] { opacity:.45; }
+  .miniaturas .esq { height:auto; aspect-ratio:3/4; border-radius:10px; }
+  .etiquetas { display:flex; flex-wrap:wrap; gap:6px; }
+  .etiquetas button { min-height:40px; padding:0 12px; font-size:13px; border-radius:999px; border:1.5px solid var(--line-fuerte); background:var(--bg); }
+  .etiquetas button.fuera { opacity:.45; text-decoration:line-through; }
+  .etiquetas button small { color:var(--sutil); }
 
-  /* Configuración inicial */
-  #config { padding:0 20px; }
-  #config h2 { font-weight:300; font-size:26px; margin:28px 0 6px; }
-  #config p { color:var(--texto); margin:0 0 6px; }
-  #config .pedido { margin:16px 0 0; }
-  #config .ayuda { font-size:13px; color:var(--sutil); margin-top:14px; line-height:1.6; }
+  /* ---------- Configuración inicial ---------- */
+  #config h2 { font-weight:300; font-size:26px; margin:12px 0 0; }
+  #config p { color:var(--texto); margin:0; }
 
-  /* ===== Ventana de grabación (hoja) ===== */
+  /* ---------- Ventana de grabación ---------- */
   dialog { border:0; padding:0; margin:0; width:100vw; max-width:100vw; height:100dvh; max-height:100dvh; background:var(--blue-900); color:var(--ink); }
   dialog::backdrop { background:rgba(44,68,96,.6); }
   .dlg { position:absolute; left:0; right:0; bottom:0; top:calc(44px + env(safe-area-inset-top)); background:var(--bg); border-radius:28px 28px 0 0; display:flex; flex-direction:column; padding:14px 0 calc(20px + env(safe-area-inset-bottom)); max-width:720px; margin:auto; overflow:hidden; }
   .dlg::before { content:""; width:40px; height:5px; border-radius:3px; background:var(--line-fuerte); margin:0 auto; flex-shrink:0; }
   .dlg-cab { padding:18px 22px 0; display:flex; flex-direction:column; gap:4px; }
-  .dlg-cab .etiqueta { font-size:12px; color:var(--sutil); letter-spacing:.1em; text-transform:uppercase; font-weight:600; }
   .dlg h2 { margin:0; font-size:22px; font-weight:400; line-height:1.2; }
   #dlg-gancho { color:var(--texto); font-size:14px; margin:4px 0 0; }
   .prompter { flex:1; min-height:120px; margin:16px 22px 0; background:var(--bg-suave); border-radius:16px; padding:18px 20px; font-size:clamp(22px, 6.5vw, 30px); line-height:1.45; overflow:auto; white-space:pre-wrap; }
@@ -190,17 +270,47 @@
   #previa { margin:14px 22px 0; width:calc(100% - 44px); }
   #dlg-aviso { margin:14px 22px 0; font-size:13px; color:var(--texto); }
   .dlg .acciones { padding:18px 22px 0; margin-top:auto; flex-direction:column; align-items:stretch; gap:12px; }
-  .dlg .acciones #btn-usar { background:var(--blue-200); color:var(--blue-700); }
+  .dlg .acciones #btn-usar { background:var(--blue-200); color:var(--blue-900); }
   .dlg .pie { display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:14px; color:var(--texto); }
-  .dlg .pie label { display:inline-flex; align-items:center; gap:6px; min-height:44px; cursor:pointer; }
+  .dlg .pie label { display:inline-flex; align-items:center; gap:6px; min-height:44px; cursor:pointer; position:relative; }
   .dlg .pie label u { font-weight:600; }
-  .dlg .pie input[type=file] { position:absolute; width:1px; height:1px; opacity:0; }
   #btn-cerrar { font-weight:600; }
 
+  /* ---------- Tableta ---------- */
   @media (min-width: 720px) {
     dialog { width:min(720px, 100vw); max-width:720px; height:auto; max-height:90dvh; border-radius:24px; margin:auto; background:var(--bg); }
     .dlg { position:static; border-radius:24px; padding-top:16px; max-height:90dvh; }
     .prompter { max-height:45vh; }
+    .rejilla.pares { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  }
+
+  /* ---------- PC: menú fijo y contenido en columnas ---------- */
+  @media (min-width: 1024px) {
+    body { background:var(--bg); }
+    #velo { display:none; }
+    #menu { transform:none; width:var(--lado); box-shadow:none; border-right:1px solid var(--line-fuerte); background:var(--bg-suave); transition:none; }
+    #menu nav button:hover { background:var(--blue-100); }
+    .lienzo { margin-left:var(--lado); }
+    header, main { max-width:1220px; padding-left:36px; padding-right:36px; }
+    header { display:flex; align-items:center; gap:16px; padding-top:26px; }
+    .seccion-titulo { order:1; margin:0; }
+    .seccion-titulo h2 { font-size:32px; }
+    .marca { order:2; margin-left:auto; }
+    .marca .iso-moonna, .marca .lockup, .icono.menu { display:none; }
+    #cuenta-pildora { display:inline-flex; }
+    main > section { padding-top:22px; }
+    .dos { display:grid; grid-template-columns:minmax(320px, 400px) minmax(0, 1fr); gap:24px; align-items:start; }
+    .pegajoso { position:sticky; top:20px; }
+    .rejilla.auto { grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); align-items:start; }
+    .rejilla.ancha { grid-template-columns:repeat(auto-fill, minmax(400px, 1fr)); align-items:start; }
+    .publicar { display:grid; grid-template-columns:minmax(0, 1fr) 420px; column-gap:28px; row-gap:14px; align-items:start; }
+    .publicar > * { grid-column:1; }
+    .publicar > .vista { grid-column:2; grid-row:1 / span 5; position:sticky; top:20px; }
+    .vista .marco canvas, .vista .marco img, .vista .marco video { max-height:calc(100dvh - 230px); width:auto; max-width:100%; margin:0 auto; }
+    .hoy-dos { display:grid; grid-template-columns:minmax(0, 1.15fr) minmax(0, 1fr); gap:14px; align-items:start; }
+    .cifra b { font-size:36px; }
+    .angosto { max-width:860px; }
+    #toast { left:calc(50% + var(--lado) / 2); }
   }
 </style>
 </head>
@@ -215,24 +325,31 @@
     </svg>
     <div><div class="nombre">MÖÖnna</div><div class="app">Creador IG</div></div>
   </div>
-  <nav id="nav">
-    <div class="grupo">MÖÖnna</div>
-    <button data-cuenta="moonna" data-tab="ideas">Ideas <small></small></button>
-    <button data-cuenta="moonna" data-tab="grabaciones">Grabaciones <small></small></button>
-    <button data-cuenta="moonna" data-tab="publicar">Publicar ahora</button>
-    <button data-cuenta="moonna" data-tab="proyectos">Proyectos automáticos</button>
-    <button data-cuenta="moonna" data-tab="historial">Historial de publicaciones</button>
-    <button data-cuenta="moonna" data-tab="eventos">Eventos de la ciudad</button>
-    <div class="grupo savia">Comunidad Savia</div>
-    <button data-cuenta="savia" data-tab="ideas">Ideas <small></small></button>
-    <button data-cuenta="savia" data-tab="grabaciones">Grabaciones <small></small></button>
-    <button data-cuenta="savia" data-tab="publicar">Publicar ahora</button>
-    <button data-cuenta="savia" data-tab="proyectos">Reel diario</button>
-    <button data-cuenta="savia" data-tab="historial">Historial de publicaciones</button>
+  <nav id="nav" aria-label="Secciones">
+    <button class="grupo" data-cuenta="moonna" data-tab="hoy"><span class="punto"></span>MÖÖnna <small>cambiar ›</small></button>
+    <div class="items" data-cuenta="moonna">
+      <button data-cuenta="moonna" data-tab="hoy">Hoy</button>
+      <button data-cuenta="moonna" data-tab="ideas">Ideas <small></small></button>
+      <button data-cuenta="moonna" data-tab="grabaciones">Grabaciones <small></small></button>
+      <button data-cuenta="moonna" data-tab="publicar">Publicar ahora</button>
+      <button data-cuenta="moonna" data-tab="proyectos">Proyectos automáticos</button>
+      <button data-cuenta="moonna" data-tab="historial">Historial</button>
+      <button data-cuenta="moonna" data-tab="eventos">Eventos de la ciudad</button>
+    </div>
+    <button class="grupo savia" data-cuenta="savia" data-tab="hoy"><span class="punto"></span>Comunidad Savia <small>cambiar ›</small></button>
+    <div class="items" data-cuenta="savia">
+      <button data-cuenta="savia" data-tab="hoy">Hoy</button>
+      <button data-cuenta="savia" data-tab="ideas">Ideas <small></small></button>
+      <button data-cuenta="savia" data-tab="grabaciones">Grabaciones <small></small></button>
+      <button data-cuenta="savia" data-tab="publicar">Publicar ahora</button>
+      <button data-cuenta="savia" data-tab="proyectos">Reel diario</button>
+      <button data-cuenta="savia" data-tab="historial">Historial</button>
+    </div>
   </nav>
   <div class="pie">SOFTWARE BY MÖÖNA TECHNOLOGIES</div>
 </aside>
 
+<div class="lienzo">
 <header>
   <div class="marca">
     <svg class="iso-moonna" width="30" height="24" viewBox="0 0 76 60" aria-hidden="true">
@@ -241,128 +358,219 @@
       <circle cx="48" cy="30" r="15" fill="none" stroke="#47709F" stroke-width="2.6"></circle>
     </svg>
     <div class="lockup"><span class="nombre" id="marca-nombre">MÖÖnna</span><span class="app">Creador IG</span></div>
-    <button class="icono menu" onclick="abrirMenu()" aria-label="Menú" title="Menú">⋯</button>
-    <button class="icono" id="btn-recargar" onclick="recargar()" aria-label="Actualizar" title="Actualizar">↻</button>
+    <span class="pildora" id="cuenta-pildora">MÖÖnna</span>
+    <button class="icono menu" onclick="abrirMenu()" aria-label="Abrir el menú" title="Menú">⋯</button>
+    <button class="icono" id="btn-recargar" onclick="recargar()" aria-label="Actualizar esta pantalla" title="Actualizar">↻</button>
   </div>
   <h1>Creador IG · MÖÖnna</h1>
-  <div class="seccion-titulo"><h2 id="titulo-seccion">Ideas</h2><span id="sub-seccion"></span></div>
+  <div class="seccion-titulo"><h2 id="titulo-seccion">Hoy</h2><span id="sub-seccion"></span></div>
 </header>
 <main>
-  <!-- ===== Configuración (solo la primera vez) ===== -->
-  <section id="config" class="oculto">
+  <!-- ===== Configuración (solo la primera vez en cada dispositivo) ===== -->
+  <section id="config" class="oculto angosto">
     <h2>Falta el enlace de instalación</h2>
-    <p>Abre la app con tu <b>enlace personal</b> (el que trae <code>?c=</code> al final) y agrégala a la pantalla de inicio desde ahí. Si no lo tienes, pide a Claude que te lo vuelva a dar. Esta pantalla no debería aparecer en el uso normal.</p>
-    <div class="pedido">
-      <div class="campo"><input type="url" id="cfg-url" value="https://script.google.com/macros/s/AKfycbxzstlLopil4H_bE5Q_M62FRTmqYuQQY1znSZwv2ZXjXn4GTkIdIHWG4El3gR3gaeM/exec" placeholder="https://script.google.com/macros/s/…/exec" autocapitalize="off" autocorrect="off"></div>
-      <div class="campo"><input type="text" id="cfg-token" placeholder="Código" autocapitalize="off" autocorrect="off"></div>
+    <p>Abre la app con tu <b>enlace personal</b> (el que trae <code>?c=</code> al final). Sirve igual en el teléfono y en la computadora: en el teléfono agrégala a la pantalla de inicio; en la computadora guárdala en favoritos.</p>
+    <div class="panel">
+      <div class="campo"><label for="cfg-url">Dirección</label><input type="url" id="cfg-url" value="https://script.google.com/macros/s/AKfycbxzstlLopil4H_bE5Q_M62FRTmqYuQQY1znSZwv2ZXjXn4GTkIdIHWG4El3gR3gaeM/exec" placeholder="https://script.google.com/macros/s/…/exec" autocapitalize="off" autocorrect="off"></div>
+      <div class="campo"><label for="cfg-token">Código</label><input type="text" id="cfg-token" placeholder="El código que te dio la instalación" autocapitalize="off" autocorrect="off"></div>
       <button class="primario" id="cfg-guardar">Conectar</button>
-      <p class="nota" id="cfg-aviso"></p>
+      <p class="aviso-error" id="cfg-aviso"></p>
     </div>
-    <p class="ayuda">Se guarda solo en este teléfono. Conecta primero y <b>después</b> agrégala a la pantalla de inicio.</p>
+    <p class="nota">Se guarda solo en este dispositivo.</p>
+  </section>
+
+  <!-- ===== Hoy: qué sigue y cómo va el día ===== -->
+  <section id="tab-hoy">
+    <div id="hoy" class="columna"><div class="esq"></div><div class="esq"></div><div class="esq"></div></div>
   </section>
 
   <!-- ===== Ideas ===== -->
-  <section id="tab-ideas">
-    <div class="pedido barra">
-      <div class="campo">
-        <input type="text" id="tema" placeholder="Tema opcional: IA en restaurantes, una anécdota, tendencia…">
-        <select id="cantidad" class="corto" aria-label="Cantidad de ideas"><option value="3">3 ideas</option><option value="5" selected>5 ideas</option><option value="8">8 ideas</option></select>
+  <section id="tab-ideas" class="oculto">
+    <div class="dos">
+      <div class="panel pegajoso">
+        <div class="seg" id="ideas-modo" role="group" aria-label="Cómo crear la idea">
+          <button data-m="pedir" class="activo" aria-pressed="true">Pedir ideas</button>
+          <button data-m="guion" aria-pressed="false">Pegar mi guion</button>
+        </div>
+        <div id="ideas-pedir" class="columna">
+          <div class="campo">
+            <input type="text" id="tema" aria-label="Tema opcional" placeholder="Tema opcional">
+            <select id="cantidad" class="corto" aria-label="Cantidad de ideas"><option value="3">3 ideas</option><option value="5" selected>5 ideas</option><option value="8">8 ideas</option></select>
+          </div>
+          <button id="generar" class="primario ancho">Dame ideas</button>
+          <p class="nota">Salen del perfil de marca: algo real que construiste, una postura y una acción concreta.</p>
+          <p class="aviso-error" id="aviso"></p>
+        </div>
+        <div id="guion-propio" class="columna oculto">
+          <p class="nota">Tu texto se respeta palabra por palabra. La IA solo deduce título, estilo y fondos para armar el video.</p>
+          <textarea class="caption" id="guion-texto" rows="8" aria-label="Tu guion"></textarea>
+          <div class="campo"><label for="guion-estilo">Visual</label>
+            <select id="guion-estilo"><option value="">Que lo decida la IA</option><option value="stock">Clips de video reales</option><option value="ia">Fotos ilustrativas</option><option value="texto">Fondo de marca con texto</option></select></div>
+          <div class="acciones" id="guion-acciones" style="flex-direction:column; align-items:stretch">
+            <button class="primario" onclick="guardarGuion(true)">Aprobar para el Reel diario</button>
+            <button class="secundario" onclick="guardarGuion(false, true)">Narrar y armar el video ahora</button>
+            <button class="sutil" onclick="guardarGuion(false)">Solo guardar en pendientes</button>
+          </div>
+          <p class="aviso-error" id="guion-aviso"></p>
+        </div>
       </div>
-      <button id="generar" class="primario">Dame ideas</button>
-      <button class="sutil" id="abrir-guion" onclick="toggleGuion()" style="width:100%">o pega un guion escrito por ti ▾</button>
-    </div>
-    <div id="guion-propio" class="pedido oculto" style="margin-top:4px; border:1.5px solid var(--line-fuerte); border-radius:16px; padding:14px 16px">
-      <p class="nota" style="margin:0">Tu texto se respeta palabra por palabra. La IA solo deduce título, estilo y fondos para armar el video.</p>
-      <textarea class="caption" id="guion-texto" rows="7" placeholder="Escribe como hablas. Ejemplo: Este video lo armó un sistema que hice yo, sin tocar nada. Y la primera versión fue un desastre…"></textarea>
-      <div class="campo"><label for="guion-estilo">Visual</label>
-        <select id="guion-estilo"><option value="">Que lo decida la IA</option><option value="stock">Clips de video reales</option><option value="ia">Fotos ilustrativas</option><option value="texto">Fondo de marca con texto</option></select></div>
-      <div class="acciones" id="guion-acciones" style="flex-direction:column; align-items:stretch; margin:0">
-        <button class="primario" onclick="guardarGuion(true)">Aprobar para el Reel diario</button>
-        <button class="secundario" onclick="guardarGuion(false, true)">Narrar y armar el video ahora</button>
-        <button class="sutil" onclick="guardarGuion(false)">Solo guardar en pendientes</button>
+      <div class="columna">
+        <div class="filtros" id="ideas-filtros" role="group" aria-label="Filtrar ideas">
+          <button data-f="pendiente" class="activo">Pendientes<small></small></button>
+          <button data-f="aprobada">Aprobadas<small></small></button>
+          <button data-f="usada">Usadas<small></small></button>
+          <button data-f="descartada">Descartadas<small></small></button>
+          <button data-f="todas">Todas<small></small></button>
+        </div>
+        <div id="lista" class="rejilla auto"><div class="esq"></div><div class="esq"></div><div class="esq"></div></div>
       </div>
-      <p class="nota" id="guion-aviso"></p>
     </div>
-    <div id="aviso"></div>
-    <div class="filtros">
-      <button data-f="pendiente" class="activo">Pendientes</button>
-      <button data-f="aprobada">Aprobadas</button>
-      <button data-f="usada">Usadas</button>
-      <button data-f="descartada">Descartadas</button>
-      <button data-f="todas">Todas</button>
-    </div>
-    <div id="lista"></div>
   </section>
 
   <!-- ===== Grabaciones ===== -->
   <section id="tab-grabaciones" class="oculto">
-    <div class="barra">
-      <button class="primario" onclick="abrirGrabadora(null)"><span class="punto-rec"></span>Grabación libre</button>
-      <span class="nota">o desde una idea: “Narrar con IA” o “Grabar yo”.</span>
+    <div class="acciones">
+      <div class="filtros" id="grab-filtros" role="group" aria-label="Filtrar grabaciones" style="flex:1 1 280px; min-width:0"></div>
+      <button class="secundario" onclick="abrirGrabadora(null)"><span class="punto-rec"></span>Grabación libre</button>
     </div>
-    <div id="grabaciones" style="margin-top:22px; border-top:1px solid var(--line);"></div>
+    <div id="grabaciones" class="rejilla auto"><div class="esq"></div><div class="esq"></div><div class="esq"></div></div>
   </section>
 
-  <!-- ===== Publicar ahora (foto o video del teléfono, tal cual) ===== -->
+  <!-- ===== Publicar ahora: crear la imagen o subir un archivo, texto y hashtags ===== -->
   <section id="tab-publicar" class="oculto">
-    <p class="nota" style="padding:14px 20px 0">Una foto o video de tu teléfono, sin editor. Sale a @<span id="pub-cuenta">tu cuenta</span> en 1 a 3 minutos y queda en Grabaciones e Historial.</p>
-    <div class="pedido">
-      <label class="primario" style="display:flex;align-items:center;justify-content:center;height:50px;border-radius:10px;background:var(--blue-200);color:var(--blue-700);font-weight:600;cursor:pointer">
-        <span id="pub-etiqueta">Elegir foto o video</span>
-        <input type="file" id="pub-archivo" accept="image/*,video/*" style="position:absolute;width:1px;height:1px;opacity:0">
-      </label>
-      <div id="pub-previa" class="video oculto"></div>
-      <div class="filtros" id="pub-tipos" style="padding-top:4px">
-        <button data-t="post" class="activo">Post</button>
-        <button data-t="reel">Reel</button>
-        <button data-t="historia">Historia (24 h)</button>
+    <p class="nota">Sale a @<span id="pub-cuenta">tu cuenta</span> en 1 a 3 minutos y queda en Grabaciones e Historial. Nada se publica sin tu confirmación.</p>
+    <div class="publicar">
+      <div class="panel paso">
+        <div class="cab"><span class="n">1</span><h3>¿De qué trata?</h3></div>
+        <div class="campo"><input type="text" id="pub-desc" aria-label="De qué trata la publicación" maxlength="300"></div>
+        <div class="acciones" id="pub-ia-acciones"><button class="secundario" id="pub-ia" onclick="proponer(this)">✦ Proponer con IA</button>
+          <span class="nota" style="flex:1; min-width:180px">Propone el texto, los hashtags y, si creas la imagen, su contenido. Tú lo revisas.</span></div>
       </div>
-      <div id="pub-sugerencia" class="campo"><label for="pub-desc">¿De qué es?</label><input type="text" id="pub-desc" placeholder="Ej.: la pantalla del sistema publicando solo" maxlength="300"><button class="sutil" style="height:40px; min-height:40px; padding:0 8px; white-space:nowrap" onclick="sugerirTexto(this)">✦ Sugerir texto</button></div>
-      <textarea class="caption" id="pub-caption" rows="5" placeholder="Texto de la publicación y hashtags… (las historias no llevan texto)"></textarea>
-      <div id="pub-tags" class="oculto" style="display:flex; flex-wrap:wrap; gap:6px"></div>
-      <p class="nota" id="pub-tags-nota" style="margin:0"></p>
-      <div class="acciones" id="pub-acciones"><button class="primario" id="pub-boton" style="width:100%" onclick="pubPublicar()" disabled>Publicar</button></div>
-      <p class="nota" id="pub-aviso">Fotos: JPG, PNG o HEIC (se convierte sola). Videos: hasta 40 MB, mejor vertical 9:16.</p>
+
+      <div class="panel paso">
+        <div class="cab"><span class="n">2</span><h3>Imagen o video</h3></div>
+        <div class="seg" id="pub-modo" role="group" aria-label="De dónde sale la imagen">
+          <button data-m="crear" class="activo">Crear imagen</button>
+          <button data-m="subir">Subir foto o video</button>
+        </div>
+
+        <div id="pub-crear" class="columna">
+          <div class="seg" id="tj-plantilla" role="group" aria-label="Plantilla de la imagen">
+            <button data-p="frase" class="activo">Frase</button>
+            <button data-p="lista">Lista</button>
+            <button data-p="dato">Dato</button>
+          </div>
+          <div class="campo"><label for="tj-etiqueta">Etiqueta</label><input type="text" id="tj-etiqueta" maxlength="40" placeholder="Opcional: Esto NO lo automatices"></div>
+          <div class="campo oculto" id="tj-campo-cifra"><label for="tj-cifra">Cifra</label><input type="text" id="tj-cifra" maxlength="14" placeholder="Ej.: 40 min, 3 horas, 70 %"></div>
+          <textarea class="caption" id="tj-titular" rows="2" maxlength="110" aria-label="Titular de la imagen" placeholder="Titular: la idea en una oración (máx. 110 letras)"></textarea>
+          <textarea class="caption oculto" id="tj-puntos" rows="4" aria-label="Puntos de la lista, uno por renglón" placeholder="Un punto por renglón (de 2 a 5)"></textarea>
+          <div class="campo"><label for="tj-apoyo">Apoyo</label><input type="text" id="tj-apoyo" maxlength="160" placeholder="Opcional: una línea que lo explica"></div>
+          <p class="rotulo">Fondo</p>
+          <div class="seg" id="tj-fondo" role="group" aria-label="Fondo de la imagen">
+            <button data-f="claro" class="activo">Claro</button>
+            <button data-f="oscuro">Oscuro</button>
+            <button data-f="color">Color</button>
+            <button data-f="foto">Foto</button>
+          </div>
+          <div id="tj-foto" class="columna oculto">
+            <div class="acciones">
+              <label class="secundario" style="position:relative">Usar una foto mía<input type="file" class="archivo-oculto" id="tj-foto-archivo" accept="image/*"></label>
+              <span class="nota" id="tj-foto-estado"></span>
+            </div>
+            <div class="campo" id="tj-busca"><label for="tj-q">Buscar</label><input type="text" id="tj-q" maxlength="60" placeholder="2 o 3 palabras: escritorio laptop, ciudad noche…"><button class="sutil" onclick="buscarFotos(this)">Buscar fotos</button></div>
+            <div id="tj-fotos" class="miniaturas"></div>
+            <p class="nota" id="tj-foto-nota"></p>
+          </div>
+          <p class="aviso-error" id="tj-aviso"></p>
+        </div>
+
+        <div id="pub-subir" class="columna oculto">
+          <label class="suelta" id="pub-suelta">
+            <span id="pub-etiqueta">Elegir foto o video</span>
+            <small id="pub-suelta-nota">Fotos JPG, PNG o HEIC. Videos de hasta 40 MB, mejor vertical 9:16.</small>
+            <input type="file" id="pub-archivo" accept="image/*,video/*">
+          </label>
+        </div>
+      </div>
+
+      <aside class="vista columna" aria-label="Vista previa">
+        <p class="rotulo">Así se verá</p>
+        <div class="telefono">
+          <div class="tel-cab"><span class="avatar"></span><b id="vista-usuario">@tu cuenta</b><span class="pildora neutra" id="vista-tipo" style="margin-left:auto">Post 4:5</span></div>
+          <div class="marco">
+            <canvas id="lienzo" width="1080" height="1350" class="oculto" role="img" aria-label="Vista previa de la imagen"></canvas>
+            <div id="pub-previa" class="oculto"></div>
+            <div id="vista-vacia" class="hueco">Escribe el titular o elige un archivo y aquí aparece la vista previa.</div>
+          </div>
+          <p class="tel-texto" id="vista-texto"></p>
+        </div>
+        <div class="acciones" style="justify-content:center"><a class="secundario oculto" id="tj-descargar" href="#" onclick="descargarTarjeta(event)">Descargar la imagen</a></div>
+      </aside>
+
+      <div class="panel paso">
+        <div class="cab"><span class="n">3</span><h3>Dónde se publica</h3></div>
+        <div class="seg" id="pub-tipos" role="group" aria-label="Tipo de publicación">
+          <button data-t="post" class="activo">Post</button>
+          <button data-t="reel">Reel</button>
+          <button data-t="historia">Historia (24 h)</button>
+        </div>
+      </div>
+
+      <div class="panel paso" id="pub-paso-texto">
+        <div class="cab"><span class="n">4</span><h3>Texto y hashtags</h3></div>
+        <textarea class="caption" id="pub-caption" rows="6" aria-label="Texto de la publicación" placeholder="Texto de la publicación y hashtags…"></textarea>
+        <div id="pub-tags" class="etiquetas oculto"></div>
+        <p class="nota" id="pub-tags-nota"></p>
+      </div>
+
+      <div class="columna">
+        <div class="acciones" id="pub-acciones"><button class="primario ancho" id="pub-boton" onclick="pubPublicar()" disabled>Publicar</button></div>
+        <p class="aviso-error" id="pub-aviso"></p>
+      </div>
     </div>
   </section>
 
   <!-- ===== Proyectos automáticos ===== -->
   <section id="tab-proyectos" class="oculto">
-    <div id="proyectos-lista"><div class="esq"></div><div class="esq"></div><div class="esq"></div></div>
+    <div id="proyectos-lista" class="rejilla ancha"><div class="esq"></div><div class="esq"></div><div class="esq"></div></div>
   </section>
 
   <!-- ===== Historial ===== -->
-  <section id="tab-historial" class="oculto">
-    <p class="nota" style="padding:14px 20px 0">Una línea por intento. Si un día no aparece una línea, ese día no se intentó.</p>
-    <div id="historial-lista"><div class="esq"></div><div class="esq"></div><div class="esq"></div></div>
+  <section id="tab-historial" class="oculto angosto">
+    <p class="nota">Una línea por intento. Si un día no aparece una línea, ese día no se intentó.</p>
+    <div id="historial-lista" class="columna"><div class="esq"></div><div class="esq"></div><div class="esq"></div></div>
   </section>
 
   <!-- ===== Eventos ===== -->
   <section id="tab-eventos" class="oculto">
-    <p class="nota" style="padding:14px 20px 0">Lo que el pronóstico no puede saber solo: FENAPO, partidos, conciertos, cierres. Se usan el día que caen.</p>
-    <form id="form-evento" class="pedido" onsubmit="return guardarEvento(event)">
-      <div class="campo"><label for="ev-fecha">Fecha</label><input type="date" id="ev-fecha" required></div>
-      <div class="campo"><label for="ev-nombre">Evento</label><input type="text" id="ev-nombre" placeholder="Atlético de San Luis vs Toluca" required maxlength="80"></div>
-      <div class="campo"><label for="ev-tipo">Tipo</label>
-        <select id="ev-tipo"><option value="partido">Partido</option><option value="feria">Feria / FENAPO</option><option value="concierto">Concierto</option><option value="festivo">Festivo o puente</option><option value="cierre">Cierre de vialidad</option><option value="otro">Otro</option></select></div>
-      <div class="campo"><label for="ev-ini">Horario</label><input type="time" id="ev-ini" value="19:00"><span class="nota">a</span><input type="time" id="ev-fin" value="23:00"></div>
-      <div class="campo"><label for="ev-zona">Zona</label>
-        <select id="ev-zona"><option value="">(la del bloque)</option><option>Estadio Alfonso Lastras</option><option>Recinto ferial FENAPO</option><option>Centro y Carranza</option><option>Centro de Convenciones</option><option>Plaza San Luis y Tangamanga</option><option>Zona universitaria UASLP</option><option>Aeropuerto</option></select></div>
-      <div class="campo"><label for="ev-impacto">Impacto</label>
-        <select id="ev-impacto"><option value="1">Sube un nivel</option><option value="2">Sube dos (evento grande)</option></select></div>
-      <button class="primario" type="submit">Guardar evento</button>
-      <p class="nota" id="ev-aviso"></p>
-    </form>
-    <div id="eventos-lista"></div>
+    <p class="nota">Lo que el pronóstico no puede saber solo: FENAPO, partidos, conciertos, cierres. Se usan el día que caen.</p>
+    <div class="dos">
+      <form id="form-evento" class="panel pegajoso" onsubmit="return guardarEvento(event)">
+        <h3>Agregar evento</h3>
+        <div class="campo"><label for="ev-fecha">Fecha</label><input type="date" id="ev-fecha" required></div>
+        <div class="campo"><label for="ev-nombre">Evento</label><input type="text" id="ev-nombre" placeholder="Atlético de San Luis vs Toluca" required maxlength="80"></div>
+        <div class="campo"><label for="ev-tipo">Tipo</label>
+          <select id="ev-tipo"><option value="partido">Partido</option><option value="feria">Feria / FENAPO</option><option value="concierto">Concierto</option><option value="festivo">Festivo o puente</option><option value="cierre">Cierre de vialidad</option><option value="otro">Otro</option></select></div>
+        <div class="campo"><label for="ev-ini">Horario</label><input type="time" id="ev-ini" value="19:00" aria-label="Hora de inicio"><span class="nota">a</span><input type="time" id="ev-fin" value="23:00" aria-label="Hora de fin"></div>
+        <div class="campo"><label for="ev-zona">Zona</label>
+          <select id="ev-zona"><option value="">(la del bloque)</option><option>Estadio Alfonso Lastras</option><option>Recinto ferial FENAPO</option><option>Centro y Carranza</option><option>Centro de Convenciones</option><option>Plaza San Luis y Tangamanga</option><option>Zona universitaria UASLP</option><option>Aeropuerto</option></select></div>
+        <div class="campo"><label for="ev-impacto">Impacto</label>
+          <select id="ev-impacto"><option value="1">Sube un nivel</option><option value="2">Sube dos (evento grande)</option></select></div>
+        <button class="primario" type="submit">Guardar evento</button>
+        <p class="aviso-error" id="ev-aviso"></p>
+      </form>
+      <div class="panel"><h3>Próximos eventos</h3><div id="eventos-lista"><div class="esq chica"></div></div></div>
+    </div>
   </section>
 </main>
+</div>
 
-<div id="toast" role="status"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
-<dialog id="dlg">
+<dialog id="dlg" aria-labelledby="dlg-titulo">
   <div class="dlg">
     <div class="dlg-cab">
-      <span class="etiqueta">Grabar</span>
+      <span class="rotulo">Grabar</span>
       <h2 id="dlg-titulo">Grabar</h2>
       <p class="nota" id="dlg-gancho"></p>
     </div>
@@ -378,7 +586,7 @@
       <button class="primario oculto" id="btn-usar">Usar esta toma</button>
       <div class="pie">
         <label>¿Ya lo grabaste en Notas de Voz? <u>Subir archivo</u>
-          <input type="file" id="archivo" accept="audio/*,video/*">
+          <input type="file" class="archivo-oculto" id="archivo" accept="audio/*,video/*">
         </label>
         <button id="btn-cerrar" class="sutil">Cerrar</button>
       </div>
@@ -391,32 +599,42 @@ const ESTILOS = { stock:"Clips de stock", ia:"Imágenes IA", texto:"Texto animad
 const ESTADOS = { transcribiendo:"Transcribiendo…", transcrito:"Transcrito", error:"Error",
   por_editar:"En cola", editando:"Armando video…", listo:"Video listo", error_video:"Falló el video",
   publicando:"Publicando en Instagram…", publicado:"Publicado", error_publicar:"No se pudo publicar", solo_historia:"Historia" };
+const TONO_ESTADO = { transcribiendo:"espera", transcrito:"ok", error:"mal", por_editar:"espera", editando:"espera", listo:"ok",
+  error_video:"mal", publicando:"espera", publicado:"ok", error_publicar:"mal", solo_historia:"ok" };
 const EN_PROCESO = ["transcribiendo", "por_editar", "editando", "publicando"];
-const TITULOS = { ideas:["Ideas", ""], grabaciones:["Grabaciones", ""], publicar:["Publicar ahora", "foto o video, tal cual"], proyectos:["Proyectos automáticos", "qué hace cada uno"],
+const TITULOS = { hoy:["Hoy", "qué sigue y cómo va el día"], ideas:["Ideas", ""], grabaciones:["Grabaciones", ""],
+                  publicar:["Publicar ahora", "crea la imagen o sube un archivo"], proyectos:["Proyectos automáticos", "qué hace cada uno"],
                   historial:["Historial", "qué se publicó y qué faltó"], eventos:["Eventos", "para el pronóstico"] };
 // Cuentas de Instagram que maneja la app. Cada una tiene sus ideas, grabaciones, historial y su Instagram;
 // la cuenta activa viaja en cada llamada al backend (parámetro `cuenta`).
 const CUENTAS = {
   moonna: { nombre:"MÖÖnna",
-            tema:"Tema opcional: IA en restaurantes, una anécdota, tendencia…",
+            tema:"Tema opcional: una herramienta, un error, algo que mediste…",
             guion:"Escribe como hablas. Ejemplo: Este video lo armó un sistema que hice yo, sin tocar nada. Y la primera versión fue un desastre…",
-            desc:"Ej.: la pantalla del sistema publicando solo" },
+            desc:"Ej.: bajé de 40 a 5 minutos el armado de un Reel" },
   savia:  { nombre:"Comunidad Savia",
             tema:"Tema opcional: cobrar la consulta, el primer paciente, referir a un colega…",
             guion:"Escribe como hablas. Ejemplo: Nadie te dijo en la carrera cómo cobrar una consulta. A mí me tomó dos años decir el precio sin bajar la mirada…",
-            desc:"Ej.: el escritorio del consultorio antes de la primera cita" },
+            desc:"Ej.: tres cosas que nadie te dice al abrir tu consultorio" },
 };
 let CUENTA = "moonna";
 try { const c = localStorage.getItem("cuenta"); if (CUENTAS[c]) CUENTA = c; } catch {}
 const ESQ = `<div class="esq"></div><div class="esq"></div><div class="esq"></div>`;
-let IG_USUARIO = "";
-let ideas = [], proyectos = [], historial = [], eventos = [], horarios = [], voces = [], vozDefecto = "", filtro = "pendiente", sondeo = null, tabActual = "ideas";
+let IG_USUARIO = "", FOTOS = false;
+let ideas = [], proyectos = [], historial = [], eventos = [], horarios = [], voces = [], vozDefecto = "";
+let filtro = "pendiente", filtroGrab = "todas", sondeo = null, tabActual = "hoy", huellaGrab = "";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const mmss = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
-const hoyISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+const dd = n => String(n).padStart(2, "0");
+const isoDe = d => `${d.getFullYear()}-${dd(d.getMonth()+1)}-${dd(d.getDate())}`;
+const hoyISO = () => isoDe(new Date());
+// El backend ya manda AAAA-MM-DD y HH:MM; esto cubre respuestas viejas en caché donde Sheets las devolvía como fecha.
+const fechaDe = r => String(r.fecha || "").slice(0, 10);
+const horaDe = r => { const m = String(r.hora || "").match(/(\d{1,2}):(\d{2})/); return m ? dd(m[1]) + ":" + m[2] : String(r.hora || ""); };
+const enPC = window.matchMedia("(min-width: 1024px)");
 
-// ---------- avisos y confirmaciones dentro de la app (nunca alert/confirm nativos) ----------
+// ---------- avisos y confirmaciones dentro de la app (nunca ventanas nativas) ----------
 let toastTimer = null;
 function toast(msg, error = false) {
   if (!msg) return; // respuesta descartada (por ejemplo, llegó después de cambiar de cuenta)
@@ -426,10 +644,17 @@ function toast(msg, error = false) {
 // Reemplaza el contenido de `.acciones` de una tarjeta por una pregunta con Sí / No.
 function confirmarEn(btn, texto, siEtiqueta, accion) {
   const zona = btn.closest(".acciones"); if (!zona) { accion(); return; }
-  const antes = zona.innerHTML;
+  const antes = zona.innerHTML, abierta = zona.classList.contains("abierta");
+  zona.classList.remove("abierta");
   zona.innerHTML = `<div class="confirmar"><span>${esc(texto)}</span><button class="secundario">No</button><button class="primario">${esc(siEtiqueta)}</button></div>`;
-  zona.querySelector(".secundario").onclick = () => { zona.innerHTML = antes; };
+  zona.querySelector(".secundario").onclick = () => { zona.innerHTML = antes; zona.classList.toggle("abierta", abierta); };
   zona.querySelector(".primario").onclick = async () => { zona.querySelector(".primario").disabled = true; await accion(); };
+  zona.querySelector(".secundario").focus();
+}
+// Error de carga con salida: el mensaje y un botón para reintentar.
+function errorEn(sel, e, reintento) {
+  if (!e || !e.message) return;
+  $(sel).innerHTML = `<div class="vacio"><p>${esc(e.message)}</p><button class="secundario" onclick="${reintento}()">Reintentar</button></div>`;
 }
 
 // ---------- conexión con el backend (Apps Script) ----------
@@ -467,45 +692,56 @@ async function api(accion, cuerpo, params = {}) {
   url.searchParams.set("cuenta", cuentaPedida);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
   // POST como text/plain: Apps Script no contesta preflights CORS.
-  const r = cuerpo
-    ? await fetch(url, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body: JSON.stringify({ accion, ...cuerpo }) })
-    : await fetch(url);
+  let r;
+  try {
+    r = cuerpo
+      ? await fetch(url, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body: JSON.stringify({ accion, ...cuerpo }) })
+      : await fetch(url);
+  } catch { throw new Error("Sin conexión con el servidor. Revisa tu internet y reintenta."); }
   let d;
-  try { d = await r.json(); } catch { throw new Error("El backend no respondió. Revisa tu conexión."); }
+  try { d = await r.json(); } catch { throw new Error("El servidor no respondió. Reintenta en un momento."); }
   // Si mientras tanto se cambió de cuenta, esta respuesta es de la otra: se descarta sin pintar nada.
   if (cuentaPedida !== CUENTA) throw new Error("");
   if (d && d.error) throw new Error(d.error);
   return d;
 }
+function tomarPing(p) { IG_USUARIO = p.instagram || ""; FOTOS = !!p.fotos; }
 
 function mostrarConfig() {
   $("#config").classList.remove("oculto");
   document.querySelectorAll("main > section:not(#config)").forEach(s => s.classList.add("oculto"));
+  $("#titulo-seccion").textContent = "Creador IG"; $("#sub-seccion").textContent = "";
   if (CFG) { $("#cfg-url").value = CFG.url; $("#cfg-token").value = CFG.token; }
 }
 
 $("#cfg-guardar").onclick = async () => {
   const url = $("#cfg-url").value.trim(), token = $("#cfg-token").value.trim();
-  if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(url)) { $("#cfg-aviso").textContent = "La URL debe terminar en /exec."; return; }
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(url)) { $("#cfg-aviso").textContent = "La dirección debe empezar con https://script.google.com y terminar en /exec."; return; }
+  if (!token) { $("#cfg-aviso").textContent = "Falta el código."; return; }
   const prev = CFG; CFG = { url, token };
-  $("#cfg-guardar").disabled = true; $("#cfg-aviso").textContent = "Probando…";
+  $("#cfg-guardar").disabled = true; $("#cfg-aviso").textContent = "Probando la conexión…";
   try {
-    const p = await api("ping"); IG_USUARIO = p.instagram || "";
+    const p = await api("ping"); tomarPing(p);
     guardarCfg(CFG);
-    $("#config").classList.add("oculto"); verTab("ideas"); cargar();
+    $("#config").classList.add("oculto"); aplicarCuenta(); verTab("hoy");
     toast(p.gemini ? "Conectado." : "Conectado, pero falta GEMINI_API_KEY en el script.");
   } catch (e) { CFG = prev; $("#cfg-aviso").textContent = e.message; }
   $("#cfg-guardar").disabled = false;
 };
 
 // ---------- menú y secciones ----------
-function abrirMenu() { document.body.classList.add("menu-abierto"); }
-function cerrarMenu() { document.body.classList.remove("menu-abierto"); }
+function menuAccesible() { // en teléfono, el menú cerrado no recibe foco; en PC siempre está a la vista
+  $("#menu").inert = !enPC.matches && !document.body.classList.contains("menu-abierto");
+}
+function abrirMenu() { document.body.classList.add("menu-abierto"); menuAccesible(); const a = $("#nav .items button.activo"); if (a) a.focus(); }
+function cerrarMenu() { document.body.classList.remove("menu-abierto"); menuAccesible(); }
+enPC.addEventListener("change", () => { cerrarMenu(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("menu-abierto")) cerrarMenu(); });
 document.querySelectorAll("#nav button").forEach(b => b.onclick = () => { ir(b.dataset.cuenta, b.dataset.tab); cerrarMenu(); });
 
 // Texto pequeño junto a una opción del menú (solo en el apartado de la cuenta activa).
 function contador(tab, texto) {
-  const s = document.querySelector(`#nav button[data-cuenta="${CUENTA}"][data-tab="${tab}"] small`);
+  const s = document.querySelector(`#nav .items button[data-cuenta="${CUENTA}"][data-tab="${tab}"] small`);
   if (s) s.textContent = texto;
 }
 // Pinta lo que depende de la cuenta activa: colores, nombre en el encabezado y ejemplos de los campos.
@@ -514,23 +750,23 @@ function aplicarCuenta() {
   document.body.classList.toggle("cuenta-savia", CUENTA === "savia");
   if (CUENTA === "savia") $("#marca-nombre").innerHTML = `Comunidad <img class="logotipo" src="savia-logotipo.png" alt="Savia">`;
   else $("#marca-nombre").textContent = c.nombre;
+  $("#cuenta-pildora").textContent = c.nombre;
   $("#tema").placeholder = c.tema; $("#guion-texto").placeholder = c.guion; $("#pub-desc").placeholder = c.desc;
 }
 // Cambia de cuenta (si hace falta) y abre la sección. Al cambiar se vacía todo lo de la cuenta anterior,
-// incluido el archivo elegido en "Publicar ahora", para que nada salga en la cuenta equivocada.
+// incluido lo preparado en "Publicar ahora", para que nada salga en la cuenta equivocada.
 function ir(cuenta, tab) {
   if (CUENTAS[cuenta] && cuenta !== CUENTA) {
     CUENTA = cuenta; try { localStorage.setItem("cuenta", cuenta); } catch {}
-    ideas = []; proyectos = []; historial = []; IG_USUARIO = ""; filtro = "pendiente"; clearTimeout(sondeo);
-    document.querySelectorAll("#tab-ideas .filtros button").forEach(x => x.classList.toggle("activo", x.dataset.f === filtro));
-    $("#lista").innerHTML = ESQ; $("#grabaciones").innerHTML = ESQ; $("#proyectos-lista").innerHTML = ESQ; $("#historial-lista").innerHTML = ESQ;
+    ideas = []; proyectos = []; historial = []; IG_USUARIO = ""; filtro = "pendiente"; filtroGrab = "todas"; huellaGrab = ""; clearTimeout(sondeo);
+    $("#lista").innerHTML = ESQ; $("#grabaciones").innerHTML = ESQ; $("#proyectos-lista").innerHTML = ESQ; $("#historial-lista").innerHTML = ESQ; $("#hoy").innerHTML = ESQ;
     $("#aviso").textContent = ""; $("#tema").value = "";
     pubLimpiar();
     aplicarCuenta();
-    api("ping").then(p => { IG_USUARIO = p.instagram || ""; if (tabActual === "publicar") prepararPublicar(); }).catch(() => {});
+    api("ping").then(p => { tomarPing(p); if (tabActual === "publicar") prepararPublicar(); }).catch(() => {});
     toast("Estás en " + CUENTAS[cuenta].nombre + ".");
   }
-  verTab(tab === "eventos" && CUENTA !== "moonna" ? "ideas" : tab);
+  verTab(tab === "eventos" && CUENTA !== "moonna" ? "hoy" : tab);
 }
 // Mensaje cuando la cuenta activa aún no tiene Instagram conectado.
 function sinInstagram() {
@@ -538,56 +774,167 @@ function sinInstagram() {
     : "El Instagram de " + CUENTAS[CUENTA].nombre + " todavía no está conectado. Los pasos están en Reel diario.", true);
 }
 function verTab(t) {
+  if (!TITULOS[t]) t = "hoy";
   tabActual = t;
-  document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("activo", x.dataset.tab === t && x.dataset.cuenta === CUENTA));
+  document.querySelectorAll("#nav .items button").forEach(x => {
+    const activo = x.dataset.tab === t && x.dataset.cuenta === CUENTA;
+    x.classList.toggle("activo", activo);
+    if (activo) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current");
+  });
   document.querySelectorAll("main > section").forEach(s => s.classList.toggle("oculto", s.id !== "tab-" + t));
   const titulo = t === "proyectos" && CUENTA !== "moonna" ? ["Reel diario", "qué hace y cómo va"] : TITULOS[t];
   $("#titulo-seccion").textContent = titulo[0]; $("#sub-seccion").textContent = titulo[1];
   try { localStorage.setItem("tab", t); } catch {}
-  ({ ideas: cargar, grabaciones: cargarProyectos, publicar: prepararPublicar, proyectos: cargarVistaProyectos, historial: cargarHistorial, eventos: cargarEventos })[t]();
+  window.scrollTo(0, 0);
+  return ({ hoy: cargarHoy, ideas: cargar, grabaciones: cargarProyectos, publicar: prepararPublicar, proyectos: cargarVistaProyectos, historial: cargarHistorial, eventos: cargarEventos })[t]();
+}
+
+// ---------- hoy: qué sigue ----------
+const claseRes = r => r.resultado === "publicado" ? "ok" : r.resultado === "falló" ? "mal" : "espera";
+async function cargarHoy() {
+  try {
+    const [h, i, p, x, g] = await Promise.all([api("historial"), api("ideas"), api("proyectos"),
+      CUENTA === "moonna" ? api("horarios_pronostico") : { horarios: [] }, api("ping")]);
+    historial = h; ideas = i; proyectos = p; horarios = x.horarios || []; tomarPing(g);
+  } catch (e) { errorEn("#hoy", e, "cargarHoy"); return; }
+  const hoy = hoyISO(), ahora = new Date(), hm = dd(ahora.getHours()) + ":" + dd(ahora.getMinutes());
+  const deHoy = historial.filter(r => fechaDe(r) === hoy);
+  const aprobadas = ideas.filter(x => x.estado === "aprobada").length, pendientes = ideas.filter(x => x.estado === "pendiente").length;
+  const listos = proyectos.filter(x => ["listo", "error_publicar"].includes(x.estado)).length;
+  const conError = proyectos.filter(x => ["error", "error_video"].includes(x.estado)).length;
+  const hace7 = new Date(); hace7.setDate(hace7.getDate() - 6);
+  const semana = historial.filter(r => r.resultado === "publicado" && fechaDe(r) >= isoDe(hace7)).length;
+  contador("ideas", aprobadas ? `${aprobadas} aprobadas` : ""); contador("grabaciones", listos ? `${listos} por publicar` : "");
+  const conectado = !!IG_USUARIO, nombre = CUENTAS[CUENTA].nombre;
+
+  // El siguiente paso, por orden de urgencia. Una sola acción.
+  let s;
+  if (!conectado && CUENTA !== "moonna") s = ["Falta conectar el Instagram de " + nombre, "Ya puedes pedir ideas y armar videos; para que se publiquen solos hay que conectar la cuenta una vez.", "Ver los pasos", "proyectos"];
+  else if (listos) s = [listos === 1 ? "Tienes 1 video listo sin publicar" : `Tienes ${listos} videos listos sin publicar`, "Revísalos, ajusta el texto y publícalos.", "Ir a Grabaciones", "grabaciones"];
+  else if (conError) s = [conError === 1 ? "Un video falló al armarse" : `${conError} videos fallaron al armarse`, "Abre Grabaciones para ver el motivo y reintentar.", "Ver qué pasó", "grabaciones"];
+  else if (!aprobadas) s = ["No hay ideas aprobadas", pendientes ? `El Reel diario de las 13:00 necesita al menos una. Tienes ${pendientes} pendientes por revisar.` : "El Reel diario de las 13:00 necesita al menos una. Pide ideas o pega un guion tuyo.", pendientes ? "Revisar ideas" : "Pedir ideas", "ideas"];
+  else if (aprobadas === 1) s = ["Queda 1 idea aprobada", "Alcanza para el siguiente Reel. Aprueba una más para no quedarte sin cola.", "Aprobar otra", "ideas"];
+  const sigue = s
+    ? `<div class="panel sigue"><p class="rotulo">Qué sigue</p><h3>${esc(s[0])}</h3><p>${esc(s[1])}</p><button class="primario" onclick="verTab('${s[3]}')">${esc(s[2])}</button></div>`
+    : `<div class="panel sigue bien"><p class="rotulo">Qué sigue</p><h3>Todo en orden</h3><p>Hay ${aprobadas} ideas aprobadas en cola y nada pendiente de tu revisión. Si quieres publicar algo fuera de la rutina, hazlo ahora.</p><button class="primario" onclick="verTab('publicar')">Publicar ahora</button></div>`;
+
+  // Agenda de hoy: lo programado y cómo le fue.
+  const filas = [];
+  const estadoDe = (regs, hora) => {
+    const pub = regs.find(r => r.resultado === "publicado"), mal = regs.find(r => r.resultado === "falló");
+    if (pub) return [`<span class="pildora ok">Publicado ${esc(horaDe(pub))}</span>`, ""];
+    if (mal) return [`<span class="pildora mal">Falló</span>`, mal.motivo || ""];
+    if (regs.length) return [`<span class="pildora espera">En curso</span>`, ""];
+    return hora > hm ? [`<span class="pildora neutra">Programado</span>`, ""] : [`<span class="pildora espera">Sin registro</span>`, "No hay línea en el historial para esta hora."];
+  };
+  // Cada línea del pronóstico se asigna a su horario: por la hora escrita en el motivo o, si no la trae, por cercanía.
+  const aMin = t => { const m = String(t).match(/(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : -9999; };
+  const horarioDe = r => {
+    const escrito = horarios.find(h => String(r.motivo || "").includes(h)); if (escrito) return escrito;
+    let mejor = null, dist = 1e9;
+    for (const h of horarios) { const x = Math.abs(aMin(h) - aMin(horaDe(r))); if (x < dist) { dist = x; mejor = h; } }
+    return dist <= 120 ? mejor : null;
+  };
+  if (CUENTA === "moonna") for (const h of horarios) {
+    const [pil, det] = estadoDe(deHoy.filter(r => r.proyecto === "pronostico" && horarioDe(r) === h), h);
+    filas.push([h, "Pronóstico de viajes · historia", det, pil]);
+  }
+  if (conectado) {
+    const post = deHoy.filter(r => r.proyecto === "reel" && r.tipo === "post"), hist = deHoy.filter(r => r.proyecto === "reel" && r.tipo === "historia");
+    const [pil, det] = estadoDe(post, "13:00");
+    filas.push(["13:00", "Reel diario · post", det || (!post.length && !aprobadas ? "Sin ideas aprobadas: no saldrá." : ""), !post.length && !aprobadas ? `<span class="pildora mal">Sin idea</span>` : pil]);
+    if (hist.length) { const [p2, d2] = estadoDe(hist, "13:00"); filas.push(["", "Reel diario · historia", d2, p2, "13:01"]); }
+  }
+  for (const r of deHoy.filter(r => r.proyecto === "manual").reverse())
+    filas.push([horaDe(r), "Publicado a mano · " + r.tipo, r.resultado === "falló" ? (r.motivo || "") : "", `<span class="pildora ${claseRes(r)}">${esc(r.resultado)}</span>`]);
+  filas.sort((a, b) => (a[4] || a[0]).localeCompare(b[4] || b[0]));
+  const agenda = `<div class="panel agenda"><h3>Agenda de hoy</h3>${filas.length ? filas.map(f => `
+      <div class="fila"><span class="h">${esc(f[0])}</span><span>${esc(f[1])}${f[2] ? `<small>${esc(f[2])}</small>` : ""}</span>${f[3]}</div>`).join("")
+    : `<p class="nota">Nada programado para hoy en esta cuenta.</p>`}
+    <div class="acciones"><button class="sutil" onclick="verTab('historial')">Ver el historial completo</button></div></div>`;
+
+  const cifras = `<div class="cifras">
+      <button class="cifra ${aprobadas ? "" : "alerta"}" onclick="filtro='aprobada'; verTab('ideas')"><b>${aprobadas}</b><span>ideas en cola</span></button>
+      <button class="cifra" onclick="filtroGrab='publicar'; verTab('grabaciones')"><b>${listos}</b><span>por publicar</span></button>
+      <button class="cifra" onclick="verTab('historial')"><b>${semana}</b><span>publicadas en 7 días</span></button>
+    </div>`;
+  const atajos = `<div class="panel"><h3>Crear algo ahora</h3>
+      <div class="acciones">
+        <button class="secundario" onclick="verTab('ideas')">Pedir ideas</button>
+        <button class="secundario" onclick="verTab('ideas'); ideasModo('guion')">Pegar mi guion</button>
+        <button class="secundario" onclick="verTab('publicar')">Crear imagen y publicar</button>
+      </div></div>`;
+  $("#hoy").innerHTML = `<div class="hoy-dos"><div class="columna">${sigue}${cifras}${atajos}</div><div class="columna">${agenda}</div></div>`;
 }
 
 // ---------- ideas ----------
+function ideasModo(m) {
+  document.querySelectorAll("#ideas-modo button").forEach(b => { const a = b.dataset.m === m; b.classList.toggle("activo", a); b.setAttribute("aria-pressed", a); });
+  $("#ideas-pedir").classList.toggle("oculto", m !== "pedir"); $("#guion-propio").classList.toggle("oculto", m !== "guion");
+  if (m === "guion") $("#guion-texto").focus();
+}
+document.querySelectorAll("#ideas-modo button").forEach(b => b.onclick = () => ideasModo(b.dataset.m));
+
 async function cargar() {
-  try { ideas = await api("ideas"); } catch (e) { $("#aviso").textContent = e.message; return; }
-  contador("ideas", (ideas.filter(i => i.estado === "aprobada").length || "") && `${ideas.filter(i => i.estado === "aprobada").length} aprobadas`);
+  try { ideas = await api("ideas"); } catch (e) { errorEn("#lista", e, "cargar"); return; }
+  const n = ideas.filter(i => i.estado === "aprobada").length;
+  contador("ideas", n ? `${n} aprobadas` : "");
   pintar();
 }
 
 function pintar() {
+  document.querySelectorAll("#ideas-filtros button").forEach(b => {
+    const a = b.dataset.f === filtro; b.classList.toggle("activo", a); b.setAttribute("aria-pressed", a);
+    b.querySelector("small").textContent = b.dataset.f === "todas" ? ideas.length : ideas.filter(i => i.estado === b.dataset.f).length;
+  });
   const vis = ideas.filter(i => filtro === "todas" || i.estado === filtro);
-  $("#lista").innerHTML = vis.length ? vis.map(i => `
-    <article class="tarjeta ${i.estado}">
+  const vacio = filtro === "aprobada"
+    ? `<div class="vacio"><p>No hay ideas aprobadas. El Reel diario toma la más antigua de aquí.</p><button class="secundario" onclick="filtro='pendiente'; pintar()">Ver las pendientes</button></div>`
+    : filtro === "pendiente"
+      ? `<div class="vacio"><p>No hay ideas por revisar.</p><button class="secundario" onclick="ideasModo('pedir'); document.getElementById('generar').focus()">Pedir ideas nuevas</button></div>`
+      : `<div class="vacio"><p>No hay ideas en este filtro.</p></div>`;
+  $("#lista").innerHTML = vis.length ? vis.map(i => {
+    const revisar = String(i.por_que_funciona || "").startsWith("REVISAR LENGUAJE");
+    const largo = String(i.guion || "").length > 260;
+    const principal = i.estado === "pendiente" ? `<button class="primario" onclick="estado('${i.id}','aprobada')">Aprobar para el Reel diario</button>` : "";
+    const narrarB = ["pendiente", "aprobada"].includes(i.estado) ? `<button class="secundario" onclick="narrar('${i.id}', this)">Narrar ahora</button>` : "";
+    const salida = i.estado === "pendiente" ? `<button class="sutil peligro empuja" onclick="estado('${i.id}','descartada')">Descartar</button>`
+      : `<button class="sutil empuja" onclick="estado('${i.id}','pendiente')">${i.estado === "aprobada" ? "Quitar de la cola" : "Volver a pendientes"}</button>`;
+    return `
+    <article class="panel tarjeta ${esc(i.estado)}">
       <div class="meta">
-        <span class="chip pilar">${esc(i.pilar)}</span>
-        <span class="chip">${esc(ESTILOS[i.estilo] || i.estilo)}</span>
-        <span>${esc(i.duracion_seg)} s</span>
+        ${i.estado === "aprobada" ? `<span class="pildora ok">En cola del Reel diario</span>` : i.estado === "usada" ? `<span class="pildora neutra">Usada</span>` : i.estado === "descartada" ? `<span class="pildora neutra">Descartada</span>` : ""}
+        ${revisar ? `<span class="pildora mal">Revisar lenguaje</span>` : ""}
+        <span class="pildora">${esc(i.pilar)}</span>
+        <span class="pildora neutra">${esc(ESTILOS[i.estilo] || i.estilo)} · ${esc(i.duracion_seg)} s</span>
       </div>
       <h3>${esc(i.titulo)}</h3>
       <p class="gancho">${esc(i.gancho)}</p>
-      <div class="guion">${esc(i.guion)}</div>
-      <p class="nota"><b>Visuales</b> · ${esc(i.visuales)}</p>
-      <p class="nota"><b>Por qué funciona</b> · ${esc(i.por_que_funciona)}</p>
+      <div class="guion ${largo ? "corto" : ""}">${esc(i.guion)}</div>
+      ${largo ? `<button class="enlace" aria-expanded="false" onclick="const g = this.previousElementSibling, c = g.classList.toggle('corto'); this.textContent = c ? 'Ver el guion completo' : 'Ver menos'; this.setAttribute('aria-expanded', !c)">Ver el guion completo</button>` : ""}
+      <details class="detalles"><summary>Qué se verá y por qué funciona</summary>
+        <p><b>Visuales</b> · ${esc(i.visuales)}</p><p><b>Por qué funciona</b> · ${esc(i.por_que_funciona)}</p></details>
       <div class="acciones">
-        ${i.estado === "pendiente" ? `<button class="primario" onclick="estado('${i.id}','aprobada')">✓ Aprobar para el Reel diario</button>` : ""}
-        <button class="secundario" onclick="narrar('${i.id}', this)">Narrar con IA ahora</button>
-        <button class="secundario" onclick="abrirGrabadora('${i.id}')"><span class="punto-rec"></span>Grabar yo</button>
-        <button class="sutil" onclick="copiar('${i.id}')">Copiar guion</button>
-        ${i.estado !== "descartada" ? `<button class="sutil empuja" onclick="estado('${i.id}','descartada')">Descartar</button>` : ""}
-        ${i.estado !== "pendiente" ? `<button class="sutil empuja" onclick="estado('${i.id}','pendiente')">Volver a pendientes</button>` : ""}
+        ${principal}${narrarB}
+        <button class="sutil" aria-expanded="false" onclick="const a = this.closest('.acciones').classList.toggle('abierta'); this.setAttribute('aria-expanded', a)">Más</button>
+        ${salida}
+        <div class="extra">
+          <button class="secundario" onclick="abrirGrabadora('${i.id}')"><span class="punto-rec"></span>Grabar con mi voz</button>
+          <button class="secundario" onclick="copiar('${i.id}')">Copiar el guion</button>
+          ${i.estado === "aprobada" ? `<button class="sutil peligro" onclick="estado('${i.id}','descartada')">Descartar</button>` : ""}
+        </div>
       </div>
-    </article>`).join("") : `<p class="vacio">${filtro === "aprobada" ? "No hay ideas aprobadas.<br>El Reel diario toma la más antigua de aquí; aprueba al menos una." : "No hay ideas aquí. Dale a “Dame ideas”."}</p>`;
+    </article>`; }).join("") : vacio;
 }
 
 async function estado(id, nuevo) {
-  try { await api("estado_idea", { id, estado: nuevo }); if (nuevo === "aprobada") toast("Aprobada: entra a la cola del Reel diario."); }
+  try { await api("estado_idea", { id, estado: nuevo }); toast(nuevo === "aprobada" ? "Aprobada: entra a la cola del Reel diario." : nuevo === "descartada" ? "Descartada. Sigue en el filtro Descartadas por si la quieres de vuelta." : "Regresó a pendientes."); }
   catch (e) { toast(e.message, true); }
   cargar();
 }
 
 function copiar(id) {
-  navigator.clipboard.writeText(ideas.find(x => x.id === id).guion);
-  toast("Guion copiado.");
+  navigator.clipboard.writeText(ideas.find(x => x.id === id).guion).then(() => toast("Guion copiado."), () => toast("No se pudo copiar. Selecciona el texto y cópialo a mano.", true));
 }
 
 // La IA narra el guion y el video se arma solo; no hay que grabar nada.
@@ -597,50 +944,42 @@ async function narrar(id, btn) {
     await api("narrar_idea", { idea_id: id });
     toast("La voz y el video se arman solos en unos 3 minutos.");
     await cargar(); verTab("grabaciones");
-  } catch (e) { toast(e.message, true); btn.disabled = false; btn.textContent = "Narrar con IA ahora"; }
+  } catch (e) { toast(e.message, true); btn.disabled = false; btn.textContent = "Narrar ahora"; }
 }
 
 $("#generar").onclick = async () => {
   const b = $("#generar");
-  b.disabled = true; b.textContent = "Pensando…"; $("#aviso").textContent = "";
+  b.disabled = true; b.textContent = "Pensando ideas…"; $("#aviso").textContent = "";
+  filtro = "pendiente"; pintar();
+  $("#lista").insertAdjacentHTML("afterbegin", ESQ); // se ve dónde van a caer las ideas nuevas
   try {
     await api("generar_ideas", { tema: $("#tema").value, cantidad: +$("#cantidad").value });
-    filtro = "pendiente"; document.querySelectorAll(".filtros button").forEach(x => x.classList.toggle("activo", x.dataset.f === filtro));
-    await cargar();
-  } catch (e) { $("#aviso").textContent = e.message; }
+    await cargar(); toast("Ideas nuevas en Pendientes.");
+  } catch (e) { $("#aviso").textContent = e.message; pintar(); }
   b.disabled = false; b.textContent = "Dame ideas";
 };
 
 // ---------- pegar guion propio ----------
-function toggleGuion() {
-  const caja = $("#guion-propio"), abierto = caja.classList.toggle("oculto");
-  $("#abrir-guion").textContent = abierto ? "o pega un guion escrito por ti ▾" : "ocultar el guion ▴";
-  if (!abierto) $("#guion-texto").focus();
-}
 async function guardarGuion(aprobar, narrar = false) {
   const guion = $("#guion-texto").value.trim();
   const palabras = guion ? guion.split(/\s+/).length : 0;
   if (palabras < 10) { $("#guion-aviso").textContent = "Escribe al menos 10 palabras."; return; }
   if (palabras > 400) { $("#guion-aviso").textContent = `Son ${palabras} palabras; un Reel aguanta unas 150 por minuto. Recórtalo a menos de 400.`; return; }
   const botones = document.querySelectorAll("#guion-acciones button"); botones.forEach(b => b.disabled = true);
-  $("#guion-aviso").textContent = narrar ? "Guardando y mandando a narrar…" : "Guardando…";
+  $("#guion-aviso").textContent = "";
+  toast(narrar ? "Guardando y mandando a narrar…" : "Guardando…");
   try {
     await api("guion_a_idea", { guion, estilo: $("#guion-estilo").value, aprobar, narrar });
-    $("#guion-texto").value = ""; $("#guion-aviso").textContent = "";
-    toggleGuion();
-    if (narrar) { toast("La voz y el video se arman solos en unos 3 minutos."); await cargar(); verTab("grabaciones"); return; }
+    $("#guion-texto").value = "";
+    if (narrar) { toast("La voz y el video se arman solos en unos 3 minutos."); await cargar(); verTab("grabaciones"); botones.forEach(b => b.disabled = false); return; }
     toast(aprobar ? "Guion aprobado: entra a la cola del Reel diario." : "Guion guardado en pendientes.");
-    filtro = aprobar ? "aprobada" : "pendiente"; document.querySelectorAll(".filtros button").forEach(x => x.classList.toggle("activo", x.dataset.f === filtro));
+    filtro = aprobar ? "aprobada" : "pendiente";
     await cargar();
   } catch (e) { $("#guion-aviso").textContent = e.message; }
   botones.forEach(b => b.disabled = false);
 }
 
-document.querySelectorAll(".filtros button").forEach(btn => btn.onclick = () => {
-  filtro = btn.dataset.f;
-  document.querySelectorAll(".filtros button").forEach(x => x.classList.toggle("activo", x === btn));
-  pintar();
-});
+document.querySelectorAll("#ideas-filtros button").forEach(btn => btn.onclick = () => { filtro = btn.dataset.f; pintar(); });
 
 // ---------- grabadora (WAV 16 kHz mono: funciona igual en iPhone, Android y PC) ----------
 let ideaActual = null, grabando = false, toma = null, inicio = 0, tic = null;
@@ -658,7 +997,7 @@ function abrirGrabadora(ideaId) {
 
 function reiniciarToma() {
   toma = null; $("#previa").classList.add("oculto"); $("#btn-usar").classList.add("oculto");
-  $("#reloj").textContent = "0:00"; $("#dlg-aviso").textContent = "Dale al botón rojo para empezar. Lee con calma: los silencios se recortan después.";
+  $("#reloj").textContent = "0:00"; $("#dlg-aviso").textContent = "Toca el botón rojo para empezar. Lee con calma: los silencios se recortan después.";
   $("#archivo").value = "";
 }
 
@@ -666,7 +1005,7 @@ $("#btn-grabar").onclick = async () => {
   if (grabando) { detener(); return; }
   try {
     flujo = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:false, noiseSuppression:true, autoGainControl:true } });
-  } catch { $("#dlg-aviso").textContent = "No pude usar el micrófono. Revisa el permiso del navegador."; return; }
+  } catch { $("#dlg-aviso").textContent = "No pude usar el micrófono. Revisa el permiso del navegador y vuelve a tocar el botón."; return; }
   reiniciarToma();
   ctxGrab = new (window.AudioContext || window.webkitAudioContext)();
   await ctxGrab.resume(); // iPhone lo exige dentro del toque
@@ -682,7 +1021,7 @@ $("#btn-grabar").onclick = async () => {
   fuente.connect(proc); proc.connect(ctxGrab.destination); // la salida va en silencio: no hay eco
   grabando = true; inicio = Date.now();
   $("#btn-grabar").classList.add("activo");
-  $("#dlg-aviso").textContent = "Grabando… vuelve a picar el botón para terminar.";
+  $("#dlg-aviso").textContent = "Grabando… toca otra vez el botón para terminar.";
   tic = setInterval(() => $("#reloj").textContent = mmss((Date.now() - inicio) / 1000), 250);
 };
 
@@ -695,7 +1034,7 @@ function detener() {
   toma = codificarWav(buffers, tasa, 16000); buffers = [];
   $("#previa").src = URL.createObjectURL(toma); $("#previa").classList.remove("oculto");
   $("#btn-usar").classList.remove("oculto");
-  $("#dlg-aviso").textContent = "Escúchala. Si te late, “Usar esta toma”; si no, vuelve a grabar.";
+  $("#dlg-aviso").textContent = "Escúchala. Si te convence, “Usar esta toma”; si no, vuelve a grabar.";
 }
 
 function codificarWav(bufs, tasaOrig, tasaDest) {
@@ -729,7 +1068,7 @@ function aBase64(blob) {
 
 async function subir(blob, nombre) {
   if (blob.size > 24 * 1024 * 1024) { $("#dlg-aviso").textContent = "El archivo pasa de 24 MB. Recórtalo o graba de nuevo."; return; }
-  $("#btn-usar").disabled = true; $("#dlg-aviso").textContent = "Subiendo…";
+  $("#btn-usar").disabled = true; $("#dlg-aviso").textContent = "Subiendo la grabación; no cierres esta ventana.";
   try {
     const ext = (nombre.split(".").pop() || "").toLowerCase();
     const mime = blob.type || ({ m4a:"audio/mp4", mp3:"audio/mp3", wav:"audio/wav", mp4:"video/mp4", ogg:"audio/ogg", aac:"audio/aac" }[ext] || "audio/mp4");
@@ -742,61 +1081,93 @@ async function subir(blob, nombre) {
 $("#btn-cerrar").onclick = () => { if (grabando) detener(); $("#dlg").close(); };
 
 // ---------- grabaciones ----------
-async function cargarProyectos() {
-  try { proyectos = await api("proyectos"); } catch (e) { $("#grabaciones").innerHTML = `<p class="vacio">${esc(e.message)}</p>`; return; }
-  const listos = proyectos.filter(p => p.estado === "listo").length;
-  contador("grabaciones", listos ? `${listos} listos` : "");
-  $("#grabaciones").innerHTML = proyectos.length ? proyectos.map(p => `
-    <article class="tarjeta" id="p-${p.id}">
-      <div class="meta">
-        <span class="estado-${p.estado}">${ESTADOS[p.estado] || p.estado}</span>
-        ${p.duracion ? `<span>${mmss(+p.duracion)}</span>` : ""}
-        ${p.estilo ? `<span class="chip">${esc(ESTILOS[p.estilo] || p.estilo)}</span>` : ""}
-        ${String(p.narrar).toLowerCase() === "si" ? `<span class="chip">Voz IA</span>` : ""}
-        ${p.origen === "diario" ? `<span class="chip">Reel diario</span>` : ""}
-        ${p.historia === "publicada" ? `<span class="ok">Historia publicada</span>` : p.historia === "publicando" ? `<span class="espera">Historia en camino…</span>` : p.historia === "error" ? `<span class="mal">Historia falló</span>` : ""}
-        <span class="fecha">${esc(String(p.creado).replace("T", " ").slice(0, 16))}</span>
-      </div>
-      <h3 style="font-size:20px; font-weight:400">${esc(p.titulo)}</h3>
-      ${p.estado === "transcribiendo" ? `<p class="nota">Suele tardar menos de un minuto.</p>` : ""}
-      ${p.estado === "por_editar" ? `<p class="nota">En cola: el editor en la nube lo toma en segundos.</p>` : ""}
-      ${p.estado === "editando" ? `<p class="nota">Armando el video. Tarda unos 3 minutos.</p>` : ""}
-      ${["error", "error_video"].includes(p.estado) ? `<p class="nota estado-error">${esc(p.error)}</p>` : ""}
-      ${p.media_tipo === "imagen" && p.video_id ? `
-        <div class="video" style="aspect-ratio:4/5"><img src="https://drive.google.com/thumbnail?id=${esc(p.video_id)}&sz=w800" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></div>` : ""}
-      ${["listo", "publicando", "publicado", "error_publicar", "solo_historia"].includes(p.estado) && p.video_id && p.media_tipo !== "imagen" ? `
-        <div class="video"><video controls playsinline preload="metadata" src="https://drive.google.com/uc?export=download&id=${esc(p.video_id)}"
-             onerror="this.outerHTML='<iframe src=&quot;https://drive.google.com/file/d/${esc(p.video_id)}/preview&quot; allow=&quot;autoplay; fullscreen&quot; allowfullscreen></iframe>'"></video></div>
-        <p class="nota" style="text-align:center"><a href="https://drive.google.com/file/d/${esc(p.video_id)}/view" target="_blank" rel="noopener">Ver en grande ↗</a></p>` : ""}
-      ${["listo", "error_publicar"].includes(p.estado) ? `
-        <textarea class="caption" id="cap-${p.id}" rows="6" placeholder="Texto de la publicación y hashtags…" onchange="guardarCaption('${p.id}', this)">${esc(p.caption)}</textarea>` : ""}
-      ${["publicando", "publicado"].includes(p.estado) && p.caption ? `<div class="guion">${esc(p.caption)}</div>` : ""}
-      ${p.estado === "publicado" && p.permalink ? `<p class="nota"><a href="${esc(p.permalink)}" target="_blank" rel="noopener">Ver en Instagram ↗</a></p>` : ""}
-      ${["transcrito", "por_editar", "editando", "error_video"].includes(p.estado) && p.texto ? `<div class="guion">${esc(p.texto)}</div>` : ""}
-      <div class="acciones">
-        ${p.estado === "transcrito" ? `<button class="primario" onclick="estadoProyecto('${p.id}','por_editar')">Armar video</button>` : ""}
-        ${["listo", "error_publicar"].includes(p.estado) ? `
-          <button class="primario" onclick="publicar('${p.id}', this)">${p.estado === "error_publicar" ? "Reintentar publicación" : "Publicar en Instagram"}</button>
-          <a class="secundario" style="display:inline-flex;align-items:center;text-decoration:none" href="https://drive.google.com/uc?export=download&id=${esc(p.video_id)}" target="_blank" rel="noopener">Descargar</a>
-          <button class="sutil" onclick="estadoProyecto('${p.id}','por_editar')">Rehacer</button>` : ""}
-        ${p.estado === "error_video" ? `<button class="secundario" onclick="estadoProyecto('${p.id}','por_editar')">Reintentar</button>` : ""}
-        ${p.estado === "publicado" && (!p.historia || p.historia === "error") ? `<button class="secundario" onclick="publicarHistoria('${p.id}', this)">${p.historia === "error" ? "Reintentar historia" : "Publicar como historia"}</button>` : ""}
-        ${p.archivo_id && !EN_PROCESO.includes(p.estado) && p.estado !== "listo" ? `<button class="secundario" onclick="escuchar('${p.id}', this)">Escuchar</button>` : ""}
-        ${!EN_PROCESO.includes(p.estado) && p.estado !== "publicado" ? `<button class="sutil empuja peligro" onclick="borrarProyecto('${p.id}', this)">Borrar</button>` : ""}
-      </div>
-    </article>`).join("") : `<p class="vacio">Aún no hay grabaciones.<br>Desde Ideas: “Narrar con IA ahora” o “Grabar yo”.</p>`;
+const GRUPOS_GRAB = { todas:["Todas", () => true], publicar:["Por publicar", p => ["listo", "error_publicar"].includes(p.estado)],
+  proceso:["En proceso", p => EN_PROCESO.includes(p.estado) || p.estado === "transcrito"], publicadas:["Publicadas", p => ["publicado", "solo_historia"].includes(p.estado)],
+  error:["Con error", p => ["error", "error_video"].includes(p.estado)] };
 
+async function cargarProyectos() {
+  let nuevos;
+  try { nuevos = await api("proyectos"); } catch (e) { errorEn("#grabaciones", e, "cargarProyectos"); return; }
+  const huella = JSON.stringify(nuevos) + "|" + filtroGrab;
+  proyectos = nuevos;
+  const listos = proyectos.filter(GRUPOS_GRAB.publicar[1]).length;
+  contador("grabaciones", listos ? `${listos} por publicar` : "");
+  // Si nada cambió no se repinta: un video que se está reproduciendo no se corta con cada revisión.
+  if (huella !== huellaGrab || !$("#grabaciones .tarjeta, #grabaciones .vacio")) { huellaGrab = huella; pintarProyectos(); }
   clearTimeout(sondeo);
   if (tabActual === "grabaciones" && proyectos.some(p => EN_PROCESO.includes(p.estado) || p.historia === "publicando")) sondeo = setTimeout(cargarProyectos, 8000);
 }
 
+function mediaDe(p) {
+  if (!p.video_id) return "";
+  const id = esc(p.video_id);
+  if (p.media_tipo === "imagen") return `<div class="video foto"><img loading="lazy" src="https://drive.google.com/thumbnail?id=${id}&sz=w800" alt="Imagen publicada"></div>`;
+  if (!["listo", "publicando", "publicado", "error_publicar", "solo_historia"].includes(p.estado)) return "";
+  // Solo la miniatura: el video se descarga hasta que se toca reproducir (antes cada tarjeta cargaba el suyo).
+  return `<div class="video" id="v-${esc(p.id)}"><img loading="lazy" src="https://drive.google.com/thumbnail?id=${id}&sz=w400" alt="" onerror="this.remove()">
+      <button class="reproducir" onclick="verVideo('${esc(p.id)}')" aria-label="Reproducir el video">▶</button></div>
+    <p class="nota" style="text-align:center"><a href="https://drive.google.com/file/d/${id}/view" target="_blank" rel="noopener">Abrir en grande ↗</a></p>`;
+}
+function verVideo(id) {
+  const p = proyectos.find(x => x.id === id), caja = document.getElementById("v-" + id);
+  if (!p || !caja) return;
+  const vid = esc(p.video_id);
+  caja.innerHTML = `<video controls playsinline autoplay src="https://drive.google.com/uc?export=download&id=${vid}"
+    onerror="this.outerHTML='<iframe src=&quot;https://drive.google.com/file/d/${vid}/preview&quot; allow=&quot;autoplay; fullscreen&quot; allowfullscreen></iframe>'"></video>`;
+}
+
+function pintarProyectos() {
+  const hayError = proyectos.some(GRUPOS_GRAB.error[1]);
+  if (filtroGrab === "error" && !hayError) filtroGrab = "todas";
+  $("#grab-filtros").innerHTML = Object.entries(GRUPOS_GRAB).filter(([k]) => k !== "error" || hayError).map(([k, [nombre, f]]) =>
+    `<button data-g="${k}" class="${k === filtroGrab ? "activo" : ""}" aria-pressed="${k === filtroGrab}" onclick="filtroGrab='${k}'; huellaGrab=''; pintarProyectos()">${nombre}<small>${proyectos.filter(f).length}</small></button>`).join("");
+  const vis = proyectos.filter(GRUPOS_GRAB[filtroGrab][1]);
+  const vacio = proyectos.length
+    ? `<div class="vacio"><p>Nada en este filtro.</p><button class="secundario" onclick="filtroGrab='todas'; pintarProyectos()">Ver todas</button></div>`
+    : `<div class="vacio"><p>Aún no hay grabaciones. Salen de una idea narrada, de tu voz o de Publicar ahora.</p><button class="secundario" onclick="verTab('ideas')">Ir a Ideas</button></div>`;
+  $("#grabaciones").innerHTML = vis.length ? vis.map(p => `
+    <article class="panel tarjeta" id="p-${esc(p.id)}">
+      <div class="meta">
+        <span class="pildora ${TONO_ESTADO[p.estado] || ""}">${esc(ESTADOS[p.estado] || p.estado)}</span>
+        ${p.historia === "publicada" ? `<span class="pildora ok">Historia publicada</span>` : p.historia === "publicando" ? `<span class="pildora espera">Historia en camino…</span>` : p.historia === "error" ? `<span class="pildora mal">Historia falló</span>` : ""}
+        ${p.origen === "diario" ? `<span class="pildora">Reel diario</span>` : p.origen === "manual" ? `<span class="pildora">Publicado a mano</span>` : ""}
+        ${String(p.narrar).toLowerCase() === "si" ? `<span class="pildora neutra">Voz IA</span>` : ""}
+        ${p.duracion ? `<span class="pildora neutra">${mmss(+p.duracion)}</span>` : ""}
+        <span class="fecha">${esc(String(p.creado).replace("T", " ").slice(0, 16))}</span>
+      </div>
+      <h3>${esc(p.titulo)}</h3>
+      ${p.estado === "transcribiendo" ? `<p class="nota">Suele tardar menos de un minuto.</p>` : ""}
+      ${p.estado === "por_editar" ? `<p class="nota">En cola: el editor en la nube lo toma en segundos.</p>` : ""}
+      ${p.estado === "editando" ? `<p class="nota">Armando el video. Tarda unos 3 minutos; esta pantalla se actualiza sola.</p>` : ""}
+      ${p.estado === "publicando" ? `<p class="nota">Instagram lo está procesando. Tarda de 1 a 7 minutos.</p>` : ""}
+      ${["error", "error_video", "error_publicar"].includes(p.estado) && p.error ? `<p class="aviso-error">${esc(p.error)}</p>` : ""}
+      ${mediaDe(p)}
+      ${["listo", "error_publicar"].includes(p.estado) ? `
+        <textarea class="caption" id="cap-${esc(p.id)}" rows="6" aria-label="Texto de la publicación" placeholder="Texto de la publicación y hashtags…" onchange="guardarCaption('${esc(p.id)}', this)">${esc(p.caption)}</textarea>` : ""}
+      ${["publicando", "publicado"].includes(p.estado) && p.caption ? `<div class="guion corto">${esc(p.caption)}</div>` : ""}
+      ${p.estado === "publicado" && p.permalink ? `<p class="nota"><a href="${esc(p.permalink)}" target="_blank" rel="noopener">Ver en Instagram ↗</a></p>` : ""}
+      ${["transcrito", "por_editar", "editando", "error_video"].includes(p.estado) && p.texto ? `<div class="guion corto">${esc(p.texto)}</div>` : ""}
+      <div class="acciones">
+        ${p.estado === "transcrito" ? `<button class="primario" onclick="estadoProyecto('${esc(p.id)}','por_editar')">Armar video</button>` : ""}
+        ${["listo", "error_publicar"].includes(p.estado) ? `
+          <button class="primario" onclick="publicar('${esc(p.id)}', this)">${p.estado === "error_publicar" ? "Reintentar publicación" : "Publicar en Instagram"}</button>
+          <a class="secundario" href="https://drive.google.com/uc?export=download&id=${esc(p.video_id)}" target="_blank" rel="noopener">Descargar</a>
+          <button class="sutil" onclick="estadoProyecto('${esc(p.id)}','por_editar')">Rehacer el video</button>` : ""}
+        ${p.estado === "error_video" ? `<button class="primario" onclick="estadoProyecto('${esc(p.id)}','por_editar')">Reintentar</button>` : ""}
+        ${p.estado === "publicado" && (!p.historia || p.historia === "error") ? `<button class="secundario" onclick="publicarHistoria('${esc(p.id)}', this)">${p.historia === "error" ? "Reintentar historia" : "Publicar también como historia"}</button>` : ""}
+        ${p.archivo_id && !EN_PROCESO.includes(p.estado) && p.estado !== "listo" ? `<button class="secundario" onclick="escuchar('${esc(p.id)}', this)">Escuchar el audio</button>` : ""}
+        ${!EN_PROCESO.includes(p.estado) && p.estado !== "publicado" ? `<button class="sutil empuja peligro" onclick="borrarProyecto('${esc(p.id)}', this)">Borrar</button>` : ""}
+      </div>
+    </article>`).join("") : vacio;
+}
+
 async function estadoProyecto(id, estado) {
-  try { await api("estado_proyecto", { id, estado }); } catch (e) { toast(e.message, true); }
-  cargarProyectos();
+  try { await api("estado_proyecto", { id, estado }); if (estado === "por_editar") toast("En cola: el video se arma solo en unos 3 minutos."); } catch (e) { toast(e.message, true); }
+  huellaGrab = ""; cargarProyectos();
 }
 
 async function guardarCaption(id, el) {
-  try { await api("guardar_caption", { id, caption: el.value }); const p = proyectos.find(x => x.id === id); if (p) p.caption = el.value; toast("Texto guardado."); }
+  try { await api("guardar_caption", { id, caption: el.value }); const p = proyectos.find(x => x.id === id); if (p) p.caption = el.value; huellaGrab = JSON.stringify(proyectos) + "|" + filtroGrab; toast("Texto guardado."); }
   catch (e) { toast(e.message, true); }
 }
 
@@ -805,79 +1176,325 @@ async function publicar(id, btn) {
   const cap = document.getElementById("cap-" + id);
   if (cap) await guardarCaption(id, cap);
   confirmarEn(btn, `¿Publicar este Reel en @${IG_USUARIO}? Sale de inmediato.`, "Sí, publicar", async () => {
-    try { await api("publicar", { id }); toast("Enviado a Instagram; tarda 1 a 3 minutos."); } catch (e) { toast(e.message, true); }
-    cargarProyectos();
+    try { await api("publicar", { id }); toast("Enviado a Instagram; tarda de 1 a 7 minutos."); } catch (e) { toast(e.message, true); }
+    huellaGrab = ""; cargarProyectos();
   });
 }
 
 function publicarHistoria(id, btn) {
   if (!IG_USUARIO) { sinInstagram(); return; }
-  confirmarEn(btn, `¿Subir este video como historia en @${IG_USUARIO}? Dura 24 horas.`, "Sí, subir historia", async () => {
+  confirmarEn(btn, `¿Subir esto como historia en @${IG_USUARIO}? Dura 24 horas.`, "Sí, subir historia", async () => {
     try { await api("publicar_historia", { id }); toast("Historia enviada; tarda 1 a 3 minutos."); } catch (e) { toast(e.message, true); }
-    cargarProyectos();
+    huellaGrab = ""; cargarProyectos();
   });
 }
 
 async function escuchar(id, btn) {
-  btn.disabled = true; btn.textContent = "Cargando…";
+  const caja = document.createElement("div"); caja.className = "esq chica"; caja.style.flexBasis = "100%";
+  btn.replaceWith(caja);
   try {
     const a = await api("audio", null, { id });
     const el = document.createElement("audio"); el.controls = true; el.src = `data:${a.mime};base64,${a.base64}`;
-    btn.replaceWith(el); el.play().catch(() => {});
-  } catch (e) { btn.textContent = e.message; }
+    caja.replaceWith(el); el.play().catch(() => {});
+  } catch (e) { caja.replaceWith(btn); toast(e.message, true); }
 }
 
 function borrarProyecto(id, btn) {
-  confirmarEn(btn, "¿Borrar esta grabación? No se puede deshacer.", "Sí, borrar", async () => {
+  confirmarEn(btn, "¿Borrar esta grabación y su video? No se puede deshacer.", "Sí, borrar", async () => {
     try { await api("borrar_proyecto", { id }); toast("Grabación borrada."); } catch (e) { toast(e.message, true); }
-    cargarProyectos();
+    huellaGrab = ""; cargarProyectos();
   });
 }
 
 // ---------- publicar ahora ----------
-let pubArchivo = null, pubTipo = "post";
+// Dos orígenes para la imagen: "crear" (una tarjeta con la identidad de la cuenta, dibujada aquí mismo, sin IA
+// de imagen) o "subir" (foto o video del dispositivo, tal cual). El texto y los hashtags funcionan igual en ambos.
+let pubArchivo = null, pubTipo = "post", pubModo = "crear", pubTags = [];
+try { const m = localStorage.getItem("pubModo"); if (m === "subir" || m === "crear") pubModo = m; } catch {}
+const tarjeta = { plantilla:"frase", fondo:"claro", foto:null };
+const TEXTO_BOTON = { post:"Publicar como post", reel:"Publicar como Reel", historia:"Subir como historia" };
+
 function prepararPublicar() {
   const pinta = () => {
     $("#pub-cuenta").textContent = IG_USUARIO || "la cuenta de " + CUENTAS[CUENTA].nombre;
-    if (!IG_USUARIO && CUENTA !== "moonna" && !pubArchivo) $("#pub-aviso").textContent = "Esta cuenta todavía no está conectada a Instagram: aún no se puede publicar desde aquí. Los pasos están en el menú → Comunidad Savia → Reel diario.";
+    $("#vista-usuario").textContent = "@" + (IG_USUARIO || CUENTAS[CUENTA].nombre.toLowerCase().replace(/\s+/g, ""));
+    if (!IG_USUARIO && CUENTA !== "moonna") $("#pub-aviso").textContent = "Esta cuenta todavía no está conectada a Instagram: puedes crear y descargar la imagen, pero aún no publicar desde aquí. Los pasos están en el menú → Reel diario.";
+    $("#tj-busca").classList.toggle("oculto", !FOTOS);
+    $("#tj-foto-nota").textContent = FOTOS ? "" : "Para buscar fotos desde aquí falta agregar PIXABAY_API_KEY en Propiedades del script (una sola vez). Mientras tanto, usa una foto tuya.";
+    pubRefrescar();
   };
+  pubElegirModo(pubModo, true);
   pinta();
-  if (!IG_USUARIO) api("ping").then(p => { IG_USUARIO = p.instagram || ""; pinta(); }).catch(() => {});
+  api("ping").then(p => { tomarPing(p); pinta(); }).catch(() => {});
 }
 // Deja "Publicar ahora" como recién abierto (después de publicar y al cambiar de cuenta).
 function pubLimpiar() {
-  pubArchivo = null; $("#pub-archivo").value = ""; $("#pub-caption").value = ""; $("#pub-desc").value = ""; $("#pub-previa").classList.add("oculto"); $("#pub-previa").innerHTML = "";
+  pubArchivo = null; $("#pub-archivo").value = ""; $("#pub-caption").value = ""; $("#pub-desc").value = "";
+  $("#pub-previa").innerHTML = ""; $("#pub-etiqueta").textContent = "Elegir foto o video";
+  $("#pub-suelta-nota").textContent = "Fotos JPG, PNG o HEIC. Videos de hasta 40 MB, mejor vertical 9:16.";
+  for (const id of ["tj-etiqueta", "tj-titular", "tj-apoyo", "tj-cifra", "tj-puntos", "tj-q"]) $("#" + id).value = "";
+  tarjeta.foto = null; $("#tj-fotos").innerHTML = ""; $("#tj-foto-estado").textContent = ""; $("#tj-foto-archivo").value = "";
+  tjPlantilla("frase"); tjFondo("claro");
   pubTags = []; $("#pub-tags").classList.add("oculto"); $("#pub-tags").innerHTML = ""; $("#pub-tags-nota").textContent = "";
-  $("#pub-etiqueta").textContent = "Elegir foto o video";
-  $("#pub-acciones").innerHTML = `<button class="primario" id="pub-boton" style="width:100%" onclick="pubPublicar()" disabled>Publicar</button>`; pubElegirTipo("post");
-  $("#pub-aviso").textContent = "Fotos: JPG, PNG o HEIC (se convierte sola). Videos: hasta 40 MB, mejor vertical 9:16.";
+  $("#pub-acciones").innerHTML = `<button class="primario ancho" id="pub-boton" onclick="pubPublicar()" disabled>Publicar</button>`;
+  $("#pub-aviso").textContent = ""; $("#tj-aviso").textContent = "";
+  pubElegirTipo("post");
 }
+function activar(sel, attr, valor) { document.querySelectorAll(sel + " button").forEach(b => { const a = b.dataset[attr] === valor; b.classList.toggle("activo", a); b.setAttribute("aria-pressed", a); }); }
+function pubElegirModo(m, silencioso) {
+  pubModo = m; try { localStorage.setItem("pubModo", m); } catch {}
+  activar("#pub-modo", "m", m);
+  $("#pub-crear").classList.toggle("oculto", m !== "crear"); $("#pub-subir").classList.toggle("oculto", m !== "subir");
+  if (m === "crear" && pubTipo === "reel") pubElegirTipo("post");
+  if (!silencioso) pubRefrescar();
+}
+function pubEsImagen() { return pubModo === "crear" || (pubArchivo && pubArchivo.type.startsWith("image/")); }
 function pubElegirTipo(t) {
   pubTipo = t;
-  document.querySelectorAll("#pub-tipos button").forEach(x => x.classList.toggle("activo", x.dataset.t === t));
-  $("#pub-caption").classList.toggle("oculto", t === "historia");
-  $("#pub-sugerencia").classList.toggle("oculto", t === "historia");
-  $("#pub-boton").textContent = { post:"Publicar como post", reel:"Publicar como Reel", historia:"Subir como historia" }[t];
+  activar("#pub-tipos", "t", t);
+  $("#pub-paso-texto").classList.toggle("oculto", t === "historia");
+  const b = $("#pub-boton"); if (b) b.textContent = TEXTO_BOTON[t];
+  pubRefrescar();
 }
-document.querySelectorAll("#pub-tipos button").forEach(b => b.onclick = () => {
-  if (b.dataset.t === "reel" && pubArchivo && pubArchivo.type.startsWith("image/")) { toast("Un Reel necesita video; una foto va como post.", true); return; }
-  pubElegirTipo(b.dataset.t);
-});
-$("#pub-archivo").onchange = e => {
-  const f = e.target.files[0]; if (!f) return;
-  if (f.size > 40 * 1024 * 1024) { $("#pub-aviso").textContent = "Pasa de 40 MB. Recórtalo o bájale la calidad en el teléfono."; e.target.value = ""; return; }
-  if (!f.type.startsWith("image/") && !f.type.startsWith("video/")) { $("#pub-aviso").textContent = "Solo fotos o videos."; e.target.value = ""; return; }
-  pubArchivo = f;
-  $("#pub-etiqueta").textContent = `${f.name} · ${(f.size / 1048576).toFixed(1)} MB · cambiar`;
-  const previa = $("#pub-previa"); previa.classList.remove("oculto");
+// Vista previa y estado del botón: se llama después de cualquier cambio.
+function pubRefrescar() {
+  const reel = document.querySelector('#pub-tipos button[data-t="reel"]');
+  reel.disabled = !!pubEsImagen(); reel.title = reel.disabled ? "Un Reel necesita video" : "";
+  const titular = $("#tj-titular").value.trim(), cifra = $("#tj-cifra").value.trim();
+  const hayTarjeta = !!titular || (tarjeta.plantilla === "dato" && !!cifra);
+  const hay = pubModo === "crear" ? hayTarjeta : !!pubArchivo;
+  const b = $("#pub-boton"); if (b) { b.disabled = !hay; b.textContent = TEXTO_BOTON[pubTipo]; }
+  $("#lienzo").classList.toggle("oculto", !(pubModo === "crear" && hayTarjeta));
+  $("#pub-previa").classList.toggle("oculto", !(pubModo === "subir" && pubArchivo));
+  $("#vista-vacia").classList.toggle("oculto", hay);
+  $("#vista-vacia").textContent = pubModo === "crear" ? "Escribe el titular (o toca “Proponer con IA”) y aquí aparece la imagen." : "Elige una foto o un video y aquí aparece la vista previa.";
+  $("#tj-descargar").classList.toggle("oculto", !(pubModo === "crear" && hayTarjeta));
+  $("#vista-tipo").textContent = pubTipo === "historia" ? "Historia 9:16" : pubTipo === "reel" ? "Reel" : pubEsImagen() ? "Post 4:5" : "Post";
+  $("#vista-texto").textContent = pubTipo === "historia" ? "" : $("#pub-caption").value;
+  if (pubModo === "crear" && hayTarjeta) pedirDibujo();
+}
+document.querySelectorAll("#pub-modo button").forEach(b => b.onclick = () => pubElegirModo(b.dataset.m));
+document.querySelectorAll("#pub-tipos button").forEach(b => b.onclick = () => pubElegirTipo(b.dataset.t));
+$("#pub-caption").addEventListener("input", () => { $("#vista-texto").textContent = $("#pub-caption").value; });
+
+function tomarArchivo(f) {
+  if (!f) return;
+  if (f.size > 40 * 1024 * 1024) { $("#pub-aviso").textContent = "El archivo pasa de 40 MB. Recórtalo o bájale la calidad y vuelve a elegirlo."; $("#pub-archivo").value = ""; return; }
+  if (!f.type.startsWith("image/") && !f.type.startsWith("video/")) { $("#pub-aviso").textContent = "Solo se pueden publicar fotos o videos."; $("#pub-archivo").value = ""; return; }
+  pubArchivo = f; $("#pub-aviso").textContent = "";
+  $("#pub-etiqueta").textContent = `${f.name} · ${(f.size / 1048576).toFixed(1)} MB`;
+  $("#pub-suelta-nota").textContent = "Toca aquí para cambiarlo.";
   const url = URL.createObjectURL(f);
-  previa.innerHTML = f.type.startsWith("image/")
-    ? `<img src="${url}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000">`
-    : `<video src="${url}" controls playsinline muted></video>`;
-  if (f.type.startsWith("image/") && pubTipo === "reel") pubElegirTipo("post");
-  $("#pub-boton").disabled = false;
-  $("#pub-aviso").textContent = "";
+  $("#pub-previa").innerHTML = f.type.startsWith("image/") ? `<img src="${url}" alt="Vista previa de la foto">` : `<video src="${url}" controls playsinline muted></video>`;
+  if (f.type.startsWith("image/") && pubTipo === "reel") pubElegirTipo("post"); else pubRefrescar();
+}
+$("#pub-archivo").onchange = e => tomarArchivo(e.target.files[0]);
+// En PC también se puede arrastrar el archivo a la zona punteada.
+const suelta = $("#pub-suelta");
+["dragenter", "dragover"].forEach(ev => suelta.addEventListener(ev, e => { e.preventDefault(); suelta.classList.add("encima"); }));
+["dragleave", "drop"].forEach(ev => suelta.addEventListener(ev, e => { e.preventDefault(); suelta.classList.remove("encima"); }));
+suelta.addEventListener("drop", e => tomarArchivo(e.dataTransfer.files[0]));
+
+// ----- la tarjeta (imagen creada aquí) -----
+function tjPlantilla(p) {
+  tarjeta.plantilla = p; activar("#tj-plantilla", "p", p);
+  $("#tj-campo-cifra").classList.toggle("oculto", p !== "dato"); $("#tj-puntos").classList.toggle("oculto", p !== "lista");
+  pubRefrescar();
+}
+function tjFondo(f) {
+  tarjeta.fondo = f; activar("#tj-fondo", "f", f);
+  $("#tj-foto").classList.toggle("oculto", f !== "foto");
+  if (f === "foto" && !tarjeta.foto) $("#tj-foto-estado").textContent = "Aún sin foto: se usa el fondo oscuro.";
+  pubRefrescar();
+}
+document.querySelectorAll("#tj-plantilla button").forEach(b => b.onclick = () => tjPlantilla(b.dataset.p));
+document.querySelectorAll("#tj-fondo button").forEach(b => b.onclick = () => tjFondo(b.dataset.f));
+for (const id of ["tj-etiqueta", "tj-titular", "tj-apoyo", "tj-cifra", "tj-puntos"]) $("#" + id).addEventListener("input", pubRefrescar);
+
+function fotoDesde(src, nota) {
+  const im = new Image();
+  im.onload = () => { tarjeta.foto = im; $("#tj-foto-estado").textContent = nota; pubRefrescar(); };
+  im.onerror = () => { $("#tj-foto-estado").textContent = "No se pudo abrir esa foto. Prueba con otra."; };
+  im.src = src;
+}
+$("#tj-foto-archivo").onchange = e => { const f = e.target.files[0]; if (f) fotoDesde(URL.createObjectURL(f), "Foto tuya cargada."); };
+
+async function buscarFotos(btn) {
+  const q = $("#tj-q").value.trim();
+  if (q.length < 2) { $("#tj-foto-nota").textContent = "Escribe 2 o 3 palabras de lo que quieres ver."; return; }
+  btn.disabled = true; $("#tj-foto-nota").textContent = "";
+  $("#tj-fotos").innerHTML = `<div class="esq"></div>`.repeat(4);
+  try {
+    const r = await api("fotos_buscar", { q });
+    $("#tj-fotos").innerHTML = r.fotos.map(f => `<button type="button" onclick="elegirFoto('${esc(f.id)}', this)" aria-label="Usar esta foto de fondo"><img loading="lazy" src="${esc(f.mini)}" alt=""></button>`).join("");
+    $("#tj-foto-nota").textContent = r.fotos.length ? "Toca una foto para usarla de fondo. Fotos de Pixabay, de uso libre." : "No hubo fotos con esas palabras. Prueba otras, o en inglés (desk, city night, coffee).";
+  } catch (e) { $("#tj-fotos").innerHTML = ""; $("#tj-foto-nota").textContent = e.message; }
+  btn.disabled = false;
+}
+async function elegirFoto(id, btn) {
+  btn.setAttribute("aria-busy", "true");
+  try {
+    const f = await api("foto_traer", { id });
+    document.querySelectorAll("#tj-fotos button").forEach(b => b.classList.remove("elegida")); btn.classList.add("elegida");
+    fotoDesde(`data:${f.mime};base64,${f.base64}`, "Foto de fondo lista.");
+  } catch (e) { $("#tj-foto-nota").textContent = e.message; }
+  btn.removeAttribute("aria-busy");
+}
+
+// Paletas de la imagen por cuenta y fondo (las mismas de la identidad de cada marca).
+const PALETAS = {
+  moonna: { fam:"Manrope, sans-serif",
+    claro:{ bg:"#FFFFFF", tinta:"#2C4460", acento:"#47709F", suave:"#AFCFEE", tenue:"#E6F0FB" },
+    oscuro:{ bg:"#2C4460", tinta:"#FFFFFF", acento:"#AFCFEE", suave:"#6F93BD", tenue:"#375273" },
+    color:{ bg:"#47709F", tinta:"#FFFFFF", acento:"#E6F0FB", suave:"#AFCFEE", tenue:"#557DAB" },
+    foto:{ bg:"#2C4460", tinta:"#FFFFFF", acento:"#CDE2F6", suave:"#AFCFEE", tenue:"rgba(255,255,255,.22)", velo:"rgba(28,44,64,.68)" } },
+  savia: { fam:"Outfit, Manrope, sans-serif",
+    claro:{ bg:"#F6F7F0", tinta:"#333A17", acento:"#61752A", suave:"#C9D29A", tenue:"#E3E8C3" },
+    oscuro:{ bg:"#333A17", tinta:"#F6F7F0", acento:"#C9D29A", suave:"#9FB061", tenue:"#444C20" },
+    color:{ bg:"#61752A", tinta:"#FFFFFF", acento:"#EEF1DE", suave:"#C9D29A", tenue:"#71853A" },
+    foto:{ bg:"#333A17", tinta:"#FFFFFF", acento:"#E3E8C3", suave:"#C9D29A", tenue:"rgba(255,255,255,.22)", velo:"rgba(40,46,18,.68)" } },
 };
+const logoSavia = new Image(); logoSavia.src = "savia-logotipo.png";
+function logoTenido(color) { // el logotipo viene en olivo oscuro; sobre fondos oscuros se tiñe del color de la tinta
+  const o = document.createElement("canvas"); o.width = logoSavia.naturalWidth; o.height = logoSavia.naturalHeight;
+  const y = o.getContext("2d"); y.drawImage(logoSavia, 0, 0); y.globalCompositeOperation = "source-in"; y.fillStyle = color; y.fillRect(0, 0, o.width, o.height);
+  return o;
+}
+// Isotipo de MÖÖnna (dos anillos y su lente). Devuelve el ancho dibujado.
+function isoMoonna(x, px, py, alto, trazo, lente) {
+  const k = alto / 33, r = 15 * k, cy = py + alto / 2, c1 = px + r + 1.5 * k, c2 = c1 + 20 * k;
+  x.save(); x.beginPath(); x.arc(c1, cy, r, 0, 7); x.clip(); x.beginPath(); x.arc(c2, cy, r, 0, 7); x.fillStyle = lente; x.fill(); x.restore();
+  x.lineWidth = 2.6 * k; x.strokeStyle = trazo;
+  x.beginPath(); x.arc(c1, cy, r, 0, 7); x.stroke(); x.beginPath(); x.arc(c2, cy, r, 0, 7); x.stroke();
+  return c2 + r + 1.5 * k - px;
+}
+function partir(x, texto, ancho) {
+  const out = [];
+  for (const parr of String(texto).split("\n")) {
+    let l = "";
+    for (const p of parr.split(/\s+/).filter(Boolean)) {
+      const t = l ? l + " " + p : p;
+      if (!l || x.measureText(t).width <= ancho) l = t; else { out.push(l); l = p; }
+    }
+    if (l) out.push(l);
+  }
+  return out;
+}
+// Busca el tamaño de letra más grande con el que el texto cabe en el alto disponible.
+function ajustar(x, texto, ancho, altoMax, max, min, peso, fam, inter, maxLineas) {
+  for (let t = max; t >= min; t -= 4) {
+    x.font = `${peso} ${t}px ${fam}`;
+    const ls = partir(x, texto, ancho);
+    if (ls.length * t * inter <= altoMax && (!maxLineas || ls.length <= maxLineas) && ls.every(l => x.measureText(l).width <= ancho)) return { t, ls };
+  }
+  x.font = `${peso} ${min}px ${fam}`;
+  const ls = partir(x, texto, ancho);
+  return { t: min, ls: maxLineas ? ls.slice(0, maxLineas) : ls };
+}
+function datosTarjeta() {
+  return { cuenta: CUENTA, formato: pubTipo === "historia" ? "historia" : "post", plantilla: tarjeta.plantilla, fondo: tarjeta.fondo, foto: tarjeta.foto,
+    etiqueta: $("#tj-etiqueta").value.trim(), titular: $("#tj-titular").value.trim(), apoyo: $("#tj-apoyo").value.trim(), cifra: $("#tj-cifra").value.trim(),
+    puntos: $("#tj-puntos").value.split("\n").map(s => s.trim()).filter(Boolean).slice(0, 5),
+    usuario: IG_USUARIO };
+}
+// Dibuja la tarjeta completa. Determinista: mismos datos, misma imagen. 1080×1350 (post) o 1080×1920 (historia).
+function dibujarTarjeta(c, d) {
+  const W = 1080, H = d.formato === "historia" ? 1920 : 1350, M = 96;
+  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+  const conFoto = d.fondo === "foto" && d.foto;
+  const P = PALETAS[d.cuenta][d.fondo === "foto" && !d.foto ? "oscuro" : d.fondo], fam = PALETAS[d.cuenta].fam;
+  // En historias, Instagram tapa arriba y abajo con su interfaz: el contenido se mete más.
+  const arriba = d.formato === "historia" ? 290 : M, abajo = d.formato === "historia" ? 310 : M, ancho = W - 2 * M;
+  const S = d.formato === "historia" ? 1.2 : 1; // la historia es más alta: los textos crecen para no verse perdidos
+  const x = c.getContext("2d");
+  x.globalAlpha = 1; x.textBaseline = "top"; x.textAlign = "left";
+  x.fillStyle = P.bg; x.fillRect(0, 0, W, H);
+  if (conFoto) {
+    const r = Math.max(W / d.foto.naturalWidth, H / d.foto.naturalHeight), w = d.foto.naturalWidth * r, h = d.foto.naturalHeight * r;
+    x.drawImage(d.foto, (W - w) / 2, (H - h) / 2, w, h);
+    x.fillStyle = P.velo; x.fillRect(0, 0, W, H);
+  } else if (d.cuenta === "moonna") {
+    isoMoonna(x, W - 470, arriba - 250, 560, P.tenue, P.tenue); // marca de agua: los anillos, grandes y discretos
+  } else {
+    x.strokeStyle = P.tenue; x.lineWidth = 10; x.beginPath(); x.arc(W - 60, arriba + 40, 300, 0, 7); x.stroke();
+  }
+
+  // Pie: marca a la izquierda, usuario a la derecha
+  const yPie = H - abajo - 52;
+  x.fillStyle = P.tenue; x.fillRect(M, yPie - 34, ancho, 3);
+  if (d.cuenta === "moonna") {
+    const w = isoMoonna(x, M, yPie + 2, 48, conFoto || d.fondo !== "claro" ? P.tinta : P.acento, P.suave);
+    x.fillStyle = P.tinta; x.font = `300 42px ${fam}`; x.fillText("MÖÖnna", M + w + 16, yPie + 4);
+  } else if (logoSavia.naturalWidth) {
+    const h = 66, w = h * logoSavia.naturalWidth / logoSavia.naturalHeight;
+    x.fillStyle = P.tinta; x.font = `500 30px ${fam}`; x.fillText("Comunidad", M, yPie + 12);
+    x.drawImage(d.fondo === "claro" ? logoSavia : logoTenido(P.tinta), M + x.measureText("Comunidad").width + 12, yPie - 10, w, h);
+  } else { x.fillStyle = P.tinta; x.font = `600 36px ${fam}`; x.fillText("Comunidad Savia", M, yPie + 6); }
+  if (d.usuario) { x.textAlign = "right"; x.fillStyle = P.acento; x.font = `500 28px ${fam}`; x.fillText("@" + d.usuario, W - M, yPie + 14); x.textAlign = "left"; }
+
+  // Etiqueta (serie o tema), arriba
+  let top = arriba;
+  if (d.etiqueta) {
+    x.fillStyle = P.acento; x.font = `700 ${Math.round(26 * S)}px ${fam}`;
+    let px = M; for (const ch of d.etiqueta.toUpperCase()) { x.fillText(ch, px, top); px += x.measureText(ch).width + 5; }
+    top += Math.round(74 * S);
+  }
+  const fondoArea = yPie - 34 - 48, alto = fondoArea - top;
+
+  // Bloques del contenido: primero se mide todo, después se centra y se dibuja.
+  const bloques = [];
+  const texto = (ls, t, inter, color, peso, alfa = 1) => ({ h: ls.length * t * inter, dib: y => { x.globalAlpha = alfa; x.fillStyle = color; x.font = `${peso} ${t}px ${fam}`; ls.forEach((l, i) => x.fillText(l, M, y + i * t * inter)); x.globalAlpha = 1; } });
+  const hueco = h => ({ h, dib: () => {} });
+  const tA = Math.round(40 * S), tP = Math.round(42 * S), altoP = Math.round(52 * S);
+  x.font = `400 ${tA}px ${fam}`;
+  const apoyoLs = d.apoyo ? partir(x, d.apoyo, ancho).slice(0, 4) : [];
+  const hApoyo = apoyoLs.length ? apoyoLs.length * tA * 1.35 + 36 : 0;
+  if (d.plantilla === "dato" && d.cifra) {
+    const cf = ajustar(x, d.cifra, ancho, 330, 300, 120, 700, fam, 1.0, 1);
+    const hCifra = cf.t * 1.02;
+    const tt = d.titular ? ajustar(x, d.titular, ancho, Math.max(120, alto - hCifra - hApoyo - 30), Math.round(64 * S), 40, 600, fam, 1.2) : null;
+    bloques.push(texto(cf.ls, cf.t, 1.02, P.acento, 700));
+    if (tt) bloques.push(hueco(26), texto(tt.ls, tt.t, 1.2, P.tinta, 600));
+  } else if (d.plantilla === "lista" && d.puntos.length) {
+    const filas = d.puntos.map(p => { x.font = `500 ${tP}px ${fam}`; return partir(x, p, ancho - 86).slice(0, 2); });
+    const hFilas = filas.reduce((a, ls) => a + Math.max(64, ls.length * altoP) + 30, 0);
+    const tt = d.titular ? ajustar(x, d.titular, ancho, Math.max(110, alto - hFilas - hApoyo - 50), Math.round(80 * S), 44, 700, fam, 1.14, 4) : null;
+    if (tt) bloques.push(texto(tt.ls, tt.t, 1.14, P.tinta, 700), hueco(50));
+    filas.forEach((ls, i) => bloques.push({ h: Math.max(64, ls.length * altoP) + 30, dib: y => {
+      x.fillStyle = P.acento; x.beginPath(); x.arc(M + 30, y + 30, 30, 0, 7); x.fill();
+      x.fillStyle = P.bg; x.font = `700 30px ${fam}`; x.textAlign = "center"; x.fillText(String(i + 1), M + 30, y + 13); x.textAlign = "left";
+      x.fillStyle = P.tinta; x.font = `500 ${tP}px ${fam}`; ls.forEach((l, j) => x.fillText(l, M + 86, y + 6 + j * altoP));
+    } }));
+  } else {
+    const tt = ajustar(x, d.titular || " ", ancho, Math.max(140, alto - hApoyo - 60), Math.round(108 * S), 48, 700, fam, 1.12);
+    bloques.push({ h: 56, dib: y => { x.fillStyle = P.acento; x.fillRect(M, y, 120, 10); } }, texto(tt.ls, tt.t, 1.12, P.tinta, 700));
+  }
+  if (apoyoLs.length) bloques.push(hueco(36), texto(apoyoLs, tA, 1.35, P.tinta, 400, .82));
+  const total = bloques.reduce((a, b) => a + b.h, 0);
+  let y = top + Math.max(0, (alto - total) / 2);
+  for (const b of bloques) { b.dib(y); y += b.h; }
+}
+let fuentes = null, dibujoPendiente = false;
+function fuentesListas() { // el lienzo solo usa la tipografía de marca si ya terminó de cargar
+  fuentes = fuentes || Promise.all(["300 42px Manrope", "400 40px Manrope", "500 42px Manrope", "600 60px Manrope", "700 80px Manrope",
+    "400 40px Outfit", "500 42px Outfit", "600 60px Outfit"].map(f => document.fonts.load(f))).catch(() => {});
+  return fuentes;
+}
+function pedirDibujo() {
+  if (dibujoPendiente) return; dibujoPendiente = true;
+  requestAnimationFrame(async () => { await fuentesListas(); dibujoPendiente = false; try { dibujarTarjeta($("#lienzo"), datosTarjeta()); } catch (e) { $("#tj-aviso").textContent = "No se pudo dibujar la imagen: " + e.message; } });
+}
+logoSavia.onload = () => { if (tabActual === "publicar") pubRefrescar(); };
+async function tarjetaBlob() {
+  await fuentesListas(); dibujarTarjeta($("#lienzo"), datosTarjeta());
+  return new Promise((ok, mal) => $("#lienzo").toBlob(b => b ? ok(b) : mal(new Error("El navegador no pudo exportar la imagen.")), "image/jpeg", 0.92));
+}
+async function descargarTarjeta(ev) {
+  ev.preventDefault();
+  try { const a = document.createElement("a"); a.href = URL.createObjectURL(await tarjetaBlob()); a.download = `tarjeta-${hoyISO()}.jpg`; a.click(); toast("Imagen descargada."); }
+  catch (e) { toast(e.message, true); }
+}
+
 // Un cuadro pequeño (JPEG) de la foto o del video, para que la IA vea de qué trata sin subir el archivo completo.
 function cuadroParaIA() {
   return new Promise(resolve => {
@@ -898,23 +1515,37 @@ function cuadroParaIA() {
     setTimeout(() => resolve(null), 6000);
   });
 }
-async function sugerirTexto(btn) {
-  const desc = $("#pub-desc").value.trim();
-  if (!desc && !pubArchivo) { $("#pub-aviso").textContent = "Escribe de qué es, o elige primero la foto o el video."; return; }
+// La IA propone; tú revisas. En "crear" llena también el contenido de la imagen.
+async function proponer(btn) {
+  const desc = $("#pub-desc").value.trim(), crear = pubModo === "crear";
+  if (!desc && (crear || !pubArchivo)) { $("#pub-aviso").textContent = crear ? "Escribe en el paso 1 de qué trata la publicación." : "Escribe de qué trata, o elige primero la foto o el video."; $("#pub-desc").focus(); return; }
   btn.disabled = true; btn.textContent = "Pensando…"; $("#pub-aviso").textContent = "";
   try {
-    const cuadro = await cuadroParaIA();
-    const r = await api("sugerir_caption", { descripcion: desc, tipo: pubTipo, mime: cuadro ? "image/jpeg" : "", base64: cuadro || "" });
-    pubTags = (r.hashtags || []).map(h => ({ ...h, activo: true }));
-    const caja = $("#pub-caption");
-    const aplicar = () => { caja.value = r.caption; pintarTags(); toast("Texto y hashtags sugeridos; toca un hashtag para quitarlo."); };
-    if (caja.value.trim()) confirmarEn(btn, "Ya hay texto escrito. ¿Lo reemplazo con la sugerencia?", "Sí, reemplazar", async () => aplicar());
+    const cuadro = crear ? null : await cuadroParaIA();
+    const r = await api("sugerir_caption", { descripcion: desc, tipo: pubTipo, imagen: crear, mime: cuadro ? "image/jpeg" : "", base64: cuadro || "" });
+    const aplicar = () => {
+      $("#pub-caption").value = r.caption; pubTags = (r.hashtags || []).map(h => ({ ...h, activo: true })); pintarTags();
+      if (crear && r.imagen) {
+        const im = r.imagen;
+        $("#tj-etiqueta").value = im.etiqueta || ""; $("#tj-titular").value = im.titular || ""; $("#tj-apoyo").value = im.apoyo || "";
+        $("#tj-cifra").value = im.cifra || ""; $("#tj-puntos").value = (im.puntos || []).join("\n"); if (im.busqueda) $("#tj-q").value = im.busqueda;
+        tjPlantilla(im.plantilla || "frase");
+      }
+      pubRefrescar();
+      toast(crear ? "Propuesta lista: revisa la imagen, el texto y los hashtags." : "Texto y hashtags sugeridos; toca un hashtag para quitarlo.");
+    };
+    const hayAlgo = $("#pub-caption").value.trim() || (crear && $("#tj-titular").value.trim());
+    btn.disabled = false; btn.textContent = "✦ Proponer con IA";
+    if (hayAlgo) confirmarEn(btn, "Ya hay contenido escrito. ¿Lo reemplazo con la propuesta?", "Sí, reemplazar", async () => {
+      $("#pub-ia-acciones").innerHTML = `<button class="secundario" id="pub-ia" onclick="proponer(this)">✦ Proponer con IA</button><span class="nota" style="flex:1; min-width:180px">Propone el texto, los hashtags y, si creas la imagen, su contenido. Tú lo revisas.</span>`;
+      aplicar();
+    });
     else aplicar();
+    return;
   } catch (e) { $("#pub-aviso").textContent = e.message; }
-  btn.disabled = false; btn.textContent = "✦ Sugerir texto";
+  btn.disabled = false; btn.textContent = "✦ Proponer con IA";
 }
 // Hashtags como fichas: tocar una la quita (o la vuelve a poner); la línea de hashtags del texto se rearma sola.
-let pubTags = [];
 const TIPO_TAG = { amplio:["Amplio", "mucho volumen, poca permanencia"], tema:["Del tema", "menos competencia, llega a quien busca eso"], local:["Local", "San Luis y México"], marca:["Marca", "tu etiqueta propia"] };
 function pintarTags() {
   const caja = $("#pub-caption");
@@ -922,26 +1553,30 @@ function pintarTags() {
   const sinTags = caja.value.replace(/\n*(#[\p{L}\p{N}_]+\s*)+$/u, "").trimEnd();
   caja.value = activos.length ? sinTags + "\n\n" + activos.join(" ") : sinTags;
   const cont = $("#pub-tags"); cont.classList.toggle("oculto", !pubTags.length);
-  cont.innerHTML = pubTags.map((t, i) => `<button type="button" class="secundario" style="height:34px; min-height:34px; padding:0 10px; font-size:13px; border-radius:999px; ${t.activo ? "" : "opacity:.4; text-decoration:line-through"}" onclick="pubTags[${i}].activo=!pubTags[${i}].activo; pintarTags()" title="${esc(TIPO_TAG[t.tipo][1])}">#${esc(t.tag)} <small style="color:var(--sutil)">· ${esc(TIPO_TAG[t.tipo][0].toLowerCase())}</small></button>`).join("");
+  cont.innerHTML = pubTags.map((t, i) => `<button type="button" class="${t.activo ? "" : "fuera"}" aria-pressed="${t.activo}" onclick="pubTags[${i}].activo=!pubTags[${i}].activo; pintarTags()" title="${esc(TIPO_TAG[t.tipo][1])}">#${esc(t.tag)} <small>· ${esc(TIPO_TAG[t.tipo][0].toLowerCase())}</small></button>`).join("");
   const n = { amplio:0, tema:0, local:0, marca:0 }; pubTags.filter(t => t.activo).forEach(t => n[t.tipo]++);
-  $("#pub-tags-nota").textContent = pubTags.length ? `${activos.length} hashtags: ${n.amplio} amplios, ${n.tema} del tema, ${n.local} locales, ${n.marca} de marca. Instagram permite 30; entre 8 y 12 bien elegidos rinde más que 30 genéricos.` : "";
+  $("#pub-tags-nota").textContent = pubTags.length ? `${activos.length} hashtags: ${n.amplio} amplios, ${n.tema} del tema, ${n.local} locales, ${n.marca} de marca. Toca uno para quitarlo. Entre 8 y 12 bien elegidos rinden más que 30 genéricos.` : "";
+  $("#vista-texto").textContent = caja.value;
 }
 
 function pubPublicar() {
-  if (!pubArchivo) return;
+  const crear = pubModo === "crear";
+  if (!crear && !pubArchivo) return;
   if (!IG_USUARIO) { sinInstagram(); return; }
   const que = { post:"como post", reel:"como Reel", historia:"como historia (dura 24 h)" }[pubTipo];
-  confirmarEn($("#pub-boton"), `¿Publicar “${pubArchivo.name}” ${que} en @${IG_USUARIO}? Sale de inmediato.`, "Sí, publicar", async () => {
-    $("#pub-aviso").textContent = "Subiendo… no cierres la app.";
+  const cosa = crear ? "la imagen creada" : `“${pubArchivo.name}”`;
+  confirmarEn($("#pub-boton"), `¿Publicar ${cosa} ${que} en @${IG_USUARIO}? Sale de inmediato.`, "Sí, publicar", async () => {
+    $("#pub-aviso").textContent = ""; toast("Subiendo… no cierres la app.");
     try {
-      await api("publicar_manual", { nombre: pubArchivo.name, mime: pubArchivo.type, tipo: pubTipo,
-                                     caption: pubTipo === "historia" ? "" : $("#pub-caption").value, base64: await aBase64(pubArchivo) });
+      const blob = crear ? await tarjetaBlob() : pubArchivo;
+      await api("publicar_manual", { nombre: crear ? `tarjeta-${hoyISO()}.jpg` : pubArchivo.name, mime: crear ? "image/jpeg" : pubArchivo.type, tipo: pubTipo,
+                                     caption: pubTipo === "historia" ? "" : $("#pub-caption").value, base64: await aBase64(blob) });
       toast("Enviado a Instagram; tarda 1 a 3 minutos.");
-      pubLimpiar();
+      pubLimpiar(); filtroGrab = "todas";
       verTab("grabaciones");
     } catch (e) {
-      $("#pub-aviso").textContent = e.message;
-      $("#pub-acciones").innerHTML = `<button class="primario" id="pub-boton" style="width:100%" onclick="pubPublicar()">Reintentar</button>`;
+      $("#pub-aviso").textContent = e.message || "No se pudo publicar. Reintenta.";
+      $("#pub-acciones").innerHTML = `<button class="primario ancho" id="pub-boton" onclick="pubPublicar()">Reintentar la publicación</button>`;
     }
   });
 }
@@ -950,60 +1585,62 @@ function pubPublicar() {
 async function cargarVistaProyectos() {
   try {
     const [h, i, p, hp, vz, pg] = await Promise.all([api("historial"), ideas.length ? ideas : api("ideas"), api("proyectos"), api("horarios_pronostico"), api("voces"), api("ping")]);
-    historial = h; ideas = i; proyectos = p; horarios = hp.horarios || []; voces = vz.voces || []; vozDefecto = vz.defecto || ""; IG_USUARIO = pg.instagram || "";
-  } catch (e) { $("#proyectos-lista").innerHTML = `<p class="vacio">${esc(e.message)}</p>`; return; }
+    historial = h; ideas = i; proyectos = p; horarios = hp.horarios || []; voces = vz.voces || []; vozDefecto = vz.defecto || ""; tomarPing(pg);
+  } catch (e) { errorEn("#proyectos-lista", e, "cargarVistaProyectos"); return; }
   const ultimo = (proy, tipo) => historial.find(r => r.proyecto === proy && (!tipo || r.tipo === tipo) && r.resultado !== "lanzado");
-  const pinta = r => !r ? `<span class="espera">sin registro</span>` :
-    `<span class="${r.resultado === "publicado" ? "ok" : r.resultado === "falló" ? "mal" : "espera"}">${esc(r.resultado)}</span> <small>${esc(r.fecha)} ${esc(r.hora)}</small>` +
-    (r.motivo ? `<br><small>${esc(r.motivo)}</small>` : "");
+  const pinta = r => !r ? `<span class="pildora espera">sin registro</span>` :
+    `<span class="pildora ${claseRes(r)}">${esc(r.resultado)}</span> <small>${esc(fechaDe(r))} ${esc(horaDe(r))}</small>` +
+    (r.motivo ? `<br><small style="font-weight:400">${esc(r.motivo)}</small>` : "");
   const aprobadas = ideas.filter(x => x.estado === "aprobada").length;
   const listos = proyectos.filter(x => x.estado === "listo").length;
   const publicados = proyectos.filter(x => x.estado === "publicado").length;
   // En Comunidad Savia lo primero es saber si ya se puede publicar: la conexión con Instagram va arriba.
   const conexion = CUENTA === "moonna" ? "" : IG_USUARIO ? `
-    <div class="proyecto">
+    <div class="panel proyecto">
       <h3>Instagram conectado</h3>
       <p class="que">Lo que apruebes y publiques en este apartado sale en <b>@${esc(IG_USUARIO)}</b>. Nada de aquí se publica en la cuenta de MÖÖnna.</p>
     </div>` : `
-    <div class="proyecto">
+    <div class="panel proyecto">
       <h3>Falta conectar el Instagram</h3>
       <p class="que">Ya puedes pedir ideas, narrarlas y armar videos de Comunidad Savia: quedan listos para descargar. Para que la app publique sola faltan estos pasos, una sola vez:</p>
-      <div class="dato"><span>1</span><b style="text-align:right">Crea la cuenta de Instagram de la comunidad en tu teléfono y pásala a profesional</b></div>
-      <div class="dato"><span>2</span><b style="text-align:right">Crea su página de Facebook y vincúlala a esa cuenta</b></div>
-      <div class="dato"><span>3</span><b style="text-align:right">Genera el token en el Explorador de la API Graph marcando esa página y guárdalo como META_TOKEN_CORTO en Propiedades del script</b></div>
-      <div class="dato"><span>4</span><b style="text-align:right">En Apps Script ejecuta la función conectarInstagramSavia</b></div>
+      <div class="dato"><span>1</span><b>Crea la cuenta de Instagram de la comunidad en tu teléfono y pásala a profesional</b></div>
+      <div class="dato"><span>2</span><b>Crea su página de Facebook y vincúlala a esa cuenta</b></div>
+      <div class="dato"><span>3</span><b>Genera el token en el Explorador de la API Graph marcando esa página y guárdalo como META_TOKEN_CORTO en Propiedades del script</b></div>
+      <div class="dato"><span>4</span><b>En Apps Script ejecuta la función conectarInstagramSavia</b></div>
       <p class="nota">Mientras no esté conectada, el Reel diario de esta cuenta no corre y no te llegan correos de ella.</p>
     </div>`;
   const pronostico = CUENTA !== "moonna" ? "" : `
-    <div class="proyecto">
+    <div class="panel proyecto">
       <h3>Pronóstico de viajes SLP</h3>
-      <p class="que">A cada hora configurada calcula la demanda <b>de ahí en adelante</b> para Uber, Didi e InDriver con clima (Open-Meteo), gasolina (CRE), quincena, festivos y los eventos que registres aquí. Sin IA. Lo publica como <b>historia</b> en Instagram y en la página MÖÖnna.</p>
-      <div class="dato" style="flex-direction:column; align-items:stretch; gap:8px"><span>Horarios (hora de SLP; dispara con ±15 min)</span>
-        <div id="horarios-lista" style="display:flex; flex-wrap:wrap; gap:8px">${horarios.map(h => `<span class="chip" style="display:inline-flex; align-items:center; gap:6px; border:1.5px solid var(--line-fuerte); border-radius:999px; padding:4px 6px 4px 12px; font-weight:600">${esc(h)}<button class="sutil peligro" style="min-height:28px; height:28px; padding:0 6px; font-size:16px" onclick="quitarHorario('${esc(h)}', this)" aria-label="Quitar ${esc(h)}">×</button></span>`).join("")}</div>
-        <div style="display:flex; gap:8px; align-items:center"><input type="time" id="horario-nuevo" value="18:00" style="flex:1; border:1.5px solid var(--line-fuerte); border-radius:10px; padding:8px 10px; font-size:16px"><button class="secundario" onclick="agregarHorario(this)">Agregar</button></div>
-        <p class="nota" id="horarios-aviso" style="margin:0">Cada corrida publica una historia con lo que queda del día. Máximo 6.</p>
+      <p class="que">A cada hora configurada calcula la demanda <b>de ahí en adelante</b> para Uber, Didi e InDriver con clima (Open-Meteo), gasolina (CRE), quincena, festivos y los eventos que registres. Sin IA. Lo publica como <b>historia</b> en Instagram y en la página MÖÖnna.</p>
+      <div class="dato bloque"><span>Horarios (hora de SLP; se dispara con ±15 min)</span>
+        <div id="horarios-lista" class="acciones">${horarios.map(h => `<span class="ficha-hora">${esc(h)}<button onclick="quitarHorario('${esc(h)}', this)" aria-label="Quitar el horario de las ${esc(h)}">×</button></span>`).join("")}</div>
+        <div class="acciones"><input type="time" id="horario-nuevo" value="18:00" aria-label="Hora nueva" style="flex:1; min-width:120px; min-height:46px; border:1.5px solid var(--line-fuerte); border-radius:10px; padding:0 10px; font-size:16px"><button class="secundario" onclick="agregarHorario(this)">Agregar horario</button></div>
+        <p class="nota" id="horarios-aviso">Cada corrida publica una historia con lo que queda del día. Máximo 6.</p>
       </div>
       <div class="dato"><span>Último resultado</span><b>${pinta(ultimo("pronostico"))}</b></div>
-      <div class="dato"><span>Eventos registrados</span><b><a href="#" onclick="verTab('eventos');return false">ver / agregar</a></b></div>
+      <div class="dato"><span>Eventos de la ciudad</span><b><button class="enlace" onclick="verTab('eventos')">ver o agregar</button></b></div>
     </div>`;
   $("#proyectos-lista").innerHTML = conexion + pronostico + `
-    <div class="proyecto">
+    <div class="panel proyecto">
       <h3>Reel diario</h3>
       <p class="que">Cada día a las 13:00 toma la idea aprobada más antigua de ${esc(CUENTAS[CUENTA].nombre)}, la narra con voz IA, arma el video y lo publica como <b>post</b> y como <b>historia</b>${IG_USUARIO ? ` en @${esc(IG_USUARIO)}` : ""}. Si no hay ideas aprobadas, no publica y lo deja anotado.</p>
-      <div class="dato"><span>Cuándo</span><b>${CUENTA !== "moonna" && !IG_USUARIO ? `<span class="espera">en pausa hasta conectar Instagram</span>` : "13:00"}</b></div>
+      <div class="dato"><span>Cuándo</span><b>${CUENTA !== "moonna" && !IG_USUARIO ? `<span class="pildora espera">en pausa hasta conectar Instagram</span>` : "13:00"}</b></div>
       <div class="dato"><span>Ideas aprobadas en cola</span><b class="${aprobadas ? "ok" : "mal"}">${aprobadas}</b></div>
       <div class="dato"><span>Videos listos / publicados</span><b>${listos} / ${publicados}</b></div>
       <div class="dato"><span>Último resultado</span><b>${pinta(ultimo("reel"))}</b></div>
-      <div class="dato" style="flex-direction:column; align-items:stretch; gap:6px"><span>Voz de la narración (aplica a lo que se narre desde ahora)</span>
-        <div id="voces-lista" style="display:flex; flex-direction:column; gap:4px">${voces.map(v => `
-          <label style="display:flex; align-items:center; gap:10px; min-height:44px; cursor:pointer">
-            <input type="radio" name="voz" value="${esc(v.id)}" ${v.id === vozDefecto ? "checked" : ""} onchange="elegirVoz('${esc(v.id)}')" style="width:20px; height:20px; accent-color:var(--blue-700)">
-            <span style="flex:1"><b>${esc(v.nombre)}</b> <small style="color:var(--sutil)">· ${esc(v.genero)} · ${esc(v.rasgo)}</small></span>
-            <button class="sutil" style="min-height:40px; height:40px; padding:0 10px" onclick="oirVoz('${esc(v.muestra)}', this)" aria-label="Escuchar ${esc(v.nombre)}">▶ oír</button>
-          </label>`).join("")}</div>
-        <p class="nota" id="voz-aviso" style="margin:0"></p>
-      </div>
-      <div class="acciones"><button class="secundario" onclick="verTab('ideas'); filtro='pendiente'; pintar()">Aprobar ideas</button></div>
+      <div class="acciones"><button class="secundario" onclick="filtro='pendiente'; verTab('ideas')">Aprobar ideas</button></div>
+    </div>
+    <div class="panel proyecto">
+      <h3>Voz de la narración</h3>
+      <p class="que">Se usa en todo lo que se narre desde ahora: Reel diario, “Narrar con IA ahora” y guiones pegados.</p>
+      <div id="voces-lista">${voces.map(v => `
+        <label class="voz">
+          <input type="radio" name="voz" value="${esc(v.id)}" ${v.id === vozDefecto ? "checked" : ""} onchange="elegirVoz('${esc(v.id)}')">
+          <span><b>${esc(v.nombre)}</b> <small>· ${esc(v.genero)} · ${esc(v.rasgo)}</small></span>
+          <button class="sutil" onclick="oirVoz('${esc(v.muestra)}', this); return false" aria-label="Escuchar una muestra de ${esc(v.nombre)}">▶ oír</button>
+        </label>`).join("")}</div>
+      <p class="aviso-error" id="voz-aviso"></p>
     </div>`;
 }
 
@@ -1043,32 +1680,32 @@ async function elegirVoz(id) {
 
 // ---------- historial ----------
 async function cargarHistorial() {
-  try { historial = await api("historial"); } catch (e) { $("#historial-lista").innerHTML = `<p class="vacio">${esc(e.message)}</p>`; return; }
-  if (!historial.length) { $("#historial-lista").innerHTML = `<p class="vacio">Todavía no hay publicaciones registradas.<br>${CUENTA === "moonna" ? "Las primeras líneas aparecen con el pronóstico de mañana a las 6:00." : "Aparecen cuando publiques desde “Publicar ahora” o cuando corra el Reel diario de esta cuenta."}</p>`; return; }
+  try { historial = await api("historial"); } catch (e) { errorEn("#historial-lista", e, "cargarHistorial"); return; }
+  if (!historial.length) {
+    $("#historial-lista").innerHTML = `<div class="vacio"><p>Todavía no hay publicaciones registradas en esta cuenta. Aparecen cuando publiques o cuando corra una rutina.</p><button class="secundario" onclick="verTab('publicar')">Publicar algo ahora</button></div>`; return; }
   const porDia = {};
-  for (const r of historial) (porDia[r.fecha] = porDia[r.fecha] || []).push(r);
-  const dias = Object.keys(porDia).sort().reverse();
+  for (const r of historial) (porDia[fechaDe(r)] = porDia[fechaDe(r)] || []).push(r);
+  const dias = Object.keys(porDia).sort().reverse(), hoy = hoyISO();
   const icono = r => r.resultado === "publicado" ? "✓" : r.resultado === "falló" ? "✕" : r.resultado === "lanzado" ? "…" : "·";
-  const clase = r => r.resultado === "publicado" ? "ok" : r.resultado === "falló" ? "mal" : "espera";
-  const ETQ = { pronostico:"Pronóstico", reel:"Reel", manual:"Manual" };
+  const ETQ = { pronostico:"Pronóstico", reel:"Reel", manual:"A mano" };
   $("#historial-lista").innerHTML = dias.map(d => `
-    <div class="dia"><h4>${esc(d)} <small>${porDia[d].filter(r => r.resultado === "publicado").length} publicadas</small></h4>
-      ${porDia[d].slice().reverse().map(r => `<div class="linea"><span class="${clase(r)}">${icono(r)}</span><span>${esc(ETQ[r.proyecto] || r.proyecto)} · ${esc(r.tipo)} · <span class="${clase(r)}">${esc(r.resultado)}</span></span><span class="hora">${esc(r.hora)}</span>${r.motivo ? `<span class="motivo">${esc(r.motivo)}</span>` : ""}</div>`).join("")}
+    <div class="panel dia"><h4>${d === hoy ? "Hoy · " : ""}${esc(d)} <small>${porDia[d].filter(r => r.resultado === "publicado").length} publicadas</small></h4>
+      <div>${porDia[d].slice().reverse().map(r => `<div class="linea"><span class="${claseRes(r)}" aria-hidden="true">${icono(r)}</span><span>${esc(ETQ[r.proyecto] || r.proyecto)} · ${esc(r.tipo)} · <span class="${claseRes(r)}">${esc(r.resultado)}</span></span><span class="hora">${esc(horaDe(r))}</span>${r.motivo ? `<span class="motivo">${esc(r.motivo)}</span>` : ""}</div>`).join("")}</div>
     </div>`).join("");
 }
 
 // ---------- eventos ----------
 async function cargarEventos() {
   if (!$("#ev-fecha").value) $("#ev-fecha").value = hoyISO();
-  try { eventos = await api("eventos"); } catch (e) { $("#eventos-lista").innerHTML = `<p class="vacio">${esc(e.message)}</p>`; return; }
+  try { eventos = await api("eventos"); } catch (e) { errorEn("#eventos-lista", e, "cargarEventos"); return; }
   const hoy = hoyISO();
-  const prox = eventos.filter(e => e.fecha >= hoy && e.id !== "ejemplo");
+  const prox = eventos.filter(e => String(e.fecha).slice(0, 10) >= hoy && e.id !== "ejemplo");
   $("#eventos-lista").innerHTML = prox.length ? prox.map(e => `
     <div class="evento">
-      <div class="f">${esc(e.fecha.slice(5))}</div>
+      <div class="f">${esc(String(e.fecha).slice(5, 10))}</div>
       <div class="d"><p><b>${esc(e.nombre)}</b></p><small>${esc(e.tipo)} · ${esc(e.hora_inicio)}–${esc(e.hora_fin)}${e.zona ? " · " + esc(e.zona) : ""} · impacto ${esc(e.impacto)}</small></div>
-      <div class="acciones" style="margin:0"><button class="sutil peligro" onclick="borrarEvento('${esc(e.id)}', this)">Quitar</button></div>
-    </div>`).join("") : `<p class="vacio">No hay eventos próximos registrados.<br>Agrega arriba el siguiente partido o la FENAPO.</p>`;
+      <div class="acciones"><button class="sutil peligro" onclick="borrarEvento('${esc(e.id)}', this)">Quitar</button></div>
+    </div>`).join("") : `<p class="nota">No hay eventos próximos. Agrega el siguiente partido o la FENAPO con el formulario.</p>`;
 }
 
 async function guardarEvento(ev) {
@@ -1084,7 +1721,7 @@ async function guardarEvento(ev) {
 
 function borrarEvento(id, btn) {
   confirmarEn(btn, "¿Quitar este evento?", "Sí, quitar", async () => {
-    try { await api("evento_borrar", { id }); } catch (e) { toast(e.message, true); }
+    try { await api("evento_borrar", { id }); toast("Evento quitado."); } catch (e) { toast(e.message, true); }
     cargarEventos();
   });
 }
@@ -1092,17 +1729,20 @@ function borrarEvento(id, btn) {
 // ---------- actualizar ----------
 async function recargar() {
   const b = $("#btn-recargar"); b.classList.add("girando");
-  try { await verTab(tabActual); } finally { setTimeout(() => b.classList.remove("girando"), 400); }
+  try { huellaGrab = ""; await verTabSinSubir(tabActual); } finally { setTimeout(() => b.classList.remove("girando"), 400); }
 }
-// Al volver a la app (desde el icono o de otra app) se refresca sola.
-document.addEventListener("visibilitychange", () => { if (!document.hidden && CFG) recargar(); });
+function verTabSinSubir(t) { // refresca los datos de la pantalla sin mover el desplazamiento ni lo que se está escribiendo
+  return ({ hoy: cargarHoy, ideas: cargar, grabaciones: cargarProyectos, publicar: () => {}, proyectos: cargarVistaProyectos, historial: cargarHistorial, eventos: cargarEventos })[t]();
+}
+// Al volver a la app (desde el icono o de otra pestaña) se refresca sola.
+document.addEventListener("visibilitychange", () => { if (!document.hidden && CFG && $("#config").classList.contains("oculto")) recargar(); });
 
 // ---------- arranque ----------
+menuAccesible();
 if (CFG) {
   aplicarCuenta();
-  let t = "ideas"; try { t = localStorage.getItem("tab") || "ideas"; } catch {}
-  verTab(TITULOS[t] && !(t === "eventos" && CUENTA !== "moonna") ? t : "ideas");
-  api("ping").then(p => { IG_USUARIO = p.instagram || ""; }).catch(() => {});
+  let t = "hoy"; try { t = localStorage.getItem("tab") || "hoy"; } catch {}
+  verTab(TITULOS[t] && !(t === "eventos" && CUENTA !== "moonna") ? t : "hoy");
 } else mostrarConfig();
 </script>
 </body>

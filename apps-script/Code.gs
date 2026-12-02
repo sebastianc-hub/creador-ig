@@ -308,8 +308,7 @@ function doGet(e) {
     asegurarEsquema_();
     switch (p.accion) {
       case 'ping': {
-        const k = claveGemini_();
-        return json_({ ok: true, gemini: !!k, clave: k ? k.slice(0, 4) + '…' + k.slice(-3) + ' (' + k.length + ')' : '',
+        return json_({ ok: true, gemini: !!claveGemini_(), fotos: !!PROPS.getProperty('PIXABAY_API_KEY'),
                        cuenta: cta, instagram: ig_(cta).usuario });
       }
       case 'ideas':
@@ -339,7 +338,11 @@ function doGet(e) {
       }
       case 'historial': { // publicaciones registradas de la cuenta, las más recientes primero
         asegurarHojaPublicaciones_();
-        return json_(deCuenta_(tabla_('publicaciones'), cta).reverse().slice(0, 200));
+        // Sheets puede guardar la fecha y la hora como fecha real: aquí siempre salen como AAAA-MM-DD y HH:MM.
+        return json_(deCuenta_(tabla_('publicaciones'), cta).reverse().slice(0, 200).map(r => {
+          const h = String(r.hora || '').match(/(\d{1,2}):(\d{2})/);
+          return Object.assign({}, r, { fecha: String(r.fecha || '').slice(0, 10), hora: h ? ('0' + h[1]).slice(-2) + ':' + h[2] : String(r.hora || '') });
+        }));
       }
       case 'eventos_dia': { // eventos de la pestaña `eventos` para una fecha (lo consulta el pronóstico)
         asegurarHojaEventos_();
@@ -433,6 +436,10 @@ function doPost(e) {
         return json_(publicarManual_(b));
       case 'sugerir_caption': // Publicar ahora: texto y hashtags a partir de una descripción y, si hay, la imagen
         return json_(sugerirCaption_(b));
+      case 'fotos_buscar': // Crear imagen: fotos de fondo (Pixabay) para elegir
+        return json_(fotosBuscar_(b));
+      case 'foto_traer':   // Crear imagen: la foto elegida, en base64, para dibujarla en el lienzo
+        return json_(fotoTraer_(b));
       case 'horarios_pronostico_guardar': { // la app agrega o quita horas; aquí se recrean los disparadores
         const lista = guardarHorariosPronostico_(b.horarios);
         return json_({ ok: true, horarios: lista });
@@ -1497,7 +1504,8 @@ function claveGemini_() {
 function sugerirCaption_(b) {
   const descripcion = String(b.descripcion || '').trim().slice(0, 500);
   const tipo = String(b.tipo || 'post');
-  if (!descripcion && !b.base64) throw new Error('Escribe de qué trata, o elige primero la foto o el video.');
+  const conImagen = !!b.imagen; // "Crear imagen": además del texto, propone el contenido de la tarjeta
+  if (!descripcion && !b.base64) throw new Error(conImagen ? 'Escribe de qué trata la publicación.' : 'Escribe de qué trata, o elige primero la foto o el video.');
   const sistema = 'Eres quien lleva la cuenta de Instagram de la marca descrita abajo (el fundador, en primera persona). ' +
     'Escribes el texto de una publicación (' + (tipo === 'reel' ? 'Reel' : 'post') + ') en español de México, ' +
     'a partir de lo que el dueño describe y de la imagen si la hay. Reglas: 2 a 4 líneas cortas, español neutro y claro ' +
@@ -1507,7 +1515,17 @@ function sugerirCaption_(b) {
     'NUNCA "manda la palabra X" ni "escribe X por DM". Propón también de 8 a 12 hashtags, cada uno con su tipo: ' +
     CUENTAS[cuenta_(b.cuenta)].hashtags +
     'En minúsculas, sin acentos, sin el símbolo # y sin espacios; nada genérico tipo love o follow. ' +
-    'Responde SOLO con JSON: {"caption": "...", "hashtags": [{"tag": "...", "tipo": "amplio|tema|local|marca"}, ...]}' +
+    (conImagen
+      ? 'Además propón el contenido de UNA imagen tipo tarjeta que acompaña la publicación (la app la dibuja con la identidad ' +
+        'de la marca; tú solo das el texto): "plantilla" es "frase" (una idea en una oración), "lista" (título y 3 a 5 puntos) ' +
+        'o "dato" (una cifra grande con su explicación; SOLO si la descripción del dueño trae esa cifra, nunca inventada). ' +
+        '"etiqueta" (opcional, máx. 4 palabras: la serie o el tema), "titular" (máx. 12 palabras, sin punto final), ' +
+        '"apoyo" (opcional, máx. 18 palabras), "cifra" (solo en dato, tal como la escribió el dueño), "puntos" (solo en lista, ' +
+        'máx. 8 palabras cada uno) y "busqueda" (2 o 3 palabras EN INGLÉS para buscar una foto de fondo que ilustre el tema). ' +
+        'La imagen no repite el caption: es el mensaje en corto. ' +
+        'Responde SOLO con JSON: {"caption": "...", "hashtags": [{"tag": "...", "tipo": "amplio|tema|local|marca"}, ...], ' +
+        '"imagen": {"plantilla": "...", "etiqueta": "...", "titular": "...", "apoyo": "...", "cifra": "...", "puntos": ["..."], "busqueda": "..."}}'
+      : 'Responde SOLO con JSON: {"caption": "...", "hashtags": [{"tag": "...", "tipo": "amplio|tema|local|marca"}, ...]}') +
     '\n\n=== MARCA ===\n' + marca_(b.cuenta) + CUENTAS[cuenta_(b.cuenta)].reglas;
   const partes = [{ text: 'Descripción del dueño: ' + (descripcion || '(sin descripción; guíate por la imagen)') }];
   if (b.base64 && String(b.mime || '').startsWith('image/')) {
@@ -1517,14 +1535,76 @@ function sugerirCaption_(b) {
   const texto = preguntarIA_(sistema, '', partes);
   const ini = texto.indexOf('{'), fin = texto.lastIndexOf('}');
   let d = JSON.parse(texto.slice(ini, fin + 1));
-  const m = modismos_(d.caption);
+  const im0 = d.imagen || {};
+  const m = modismos_([d.caption, im0.titular, im0.apoyo, (im0.puntos || []).join(' ')].join(' '));
   if (m.length) d = reescribirNeutro_(sistema, d, m) || d;
   const tipos = ['amplio', 'tema', 'local', 'marca'];
   const hashtags = (Array.isArray(d.hashtags) ? d.hashtags : []).map(h => {
     const tag = String(h && h.tag !== undefined ? h.tag : h).replace(/^#/, '').replace(/\s+/g, '').toLowerCase().trim();
     return { tag: tag, tipo: tipos.includes(h && h.tipo) ? h.tipo : 'tema' };
   }).filter(h => h.tag).slice(0, 12);
-  return { caption: String(d.caption || '').trim(), hashtags: hashtags };
+  const salida = { caption: String(d.caption || '').trim(), hashtags: hashtags };
+  if (conImagen) salida.imagen = validarTarjeta_(d.imagen, descripcion);
+  return salida;
+}
+
+/**
+ * Validación determinista del contenido de la tarjeta que propone la IA: plantilla de la lista blanca,
+ * largos acotados y, sobre todo, la cifra de "dato" tiene que estar escrita en la descripción del dueño;
+ * si no está, la tarjeta baja a "frase" (nunca se publica un número que la IA inventó).
+ */
+function validarTarjeta_(im, descripcion) {
+  im = im && typeof im === 'object' ? im : {};
+  const txt = (v, n) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
+  const t = {
+    plantilla: ['frase', 'lista', 'dato'].includes(im.plantilla) ? im.plantilla : 'frase',
+    etiqueta: txt(im.etiqueta, 40), titular: txt(im.titular, 110).replace(/\.$/, ''), apoyo: txt(im.apoyo, 160),
+    cifra: txt(im.cifra, 14), puntos: (Array.isArray(im.puntos) ? im.puntos : []).map(x => txt(x, 70)).filter(Boolean).slice(0, 5),
+    busqueda: txt(im.busqueda, 40).replace(/[^A-Za-z ]/g, ''),
+  };
+  if (t.plantilla === 'dato') {
+    const digitos = t.cifra.replace(/[^0-9]/g, '');
+    if (!digitos || !String(descripcion).replace(/[^0-9]/g, '').includes(digitos)) { t.plantilla = 'frase'; t.cifra = ''; }
+  } else t.cifra = '';
+  if (t.plantilla === 'lista' && t.puntos.length < 2) t.plantilla = 'frase';
+  if (t.plantilla !== 'lista') t.puntos = [];
+  if (!t.titular) t.titular = txt(descripcion, 90);
+  return t;
+}
+
+// ---------- Fotos de fondo para "Crear imagen" (Pixabay, la misma fuente que usa el editor de video) ----------
+// La llave va en Propiedades del script (PIXABAY_API_KEY). El teléfono nunca manda una dirección: manda
+// palabras o el id de una foto, y aquí se arma la consulta; así no se puede usar el backend para traer
+// cualquier URL.
+function pixabay_(params) {
+  const k = PROPS.getProperty('PIXABAY_API_KEY');
+  if (!k) throw new Error('Falta PIXABAY_API_KEY en Propiedades del script para buscar fotos.');
+  const q = Object.entries(Object.assign({ key: k, image_type: 'photo', safesearch: 'true' }, params))
+    .map(([a, v]) => a + '=' + encodeURIComponent(v)).join('&');
+  const r = UrlFetchApp.fetch('https://pixabay.com/api/?' + q, { muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) throw new Error('Pixabay respondió ' + r.getResponseCode() + '. Intenta en un minuto.');
+  return JSON.parse(r.getContentText() || '{}').hits || [];
+}
+
+function fotosBuscar_(b) {
+  const q = String(b.q || '').replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  if (q.length < 2) throw new Error('Escribe qué foto buscar (2 o 3 palabras).');
+  const vertical = b.formato !== 'cuadrado';
+  const fotos = pixabay_({ q: q, lang: /[áéíóúñ]/i.test(q) ? 'es' : 'en', orientation: vertical ? 'vertical' : 'horizontal', per_page: 12 })
+    .map(h => ({ id: String(h.id), mini: h.previewURL, ancho: h.imageWidth, alto: h.imageHeight }));
+  return { fotos: fotos };
+}
+
+function fotoTraer_(b) {
+  const id = String(b.id || '');
+  if (!/^\d{1,12}$/.test(id)) throw new Error('Foto inválida');
+  const h = pixabay_({ id: id })[0];
+  if (!h || !/^https:\/\/pixabay\.com\/get\//.test(String(h.largeImageURL || ''))) throw new Error('No se encontró esa foto');
+  const r = UrlFetchApp.fetch(h.largeImageURL, { muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) throw new Error('No se pudo descargar la foto');
+  const blob = r.getBlob();
+  if (blob.getBytes().length > 6 * 1024 * 1024) throw new Error('La foto es demasiado grande');
+  return { mime: blob.getContentType() || 'image/jpeg', base64: Utilities.base64Encode(blob.getBytes()) };
 }
 
 function preguntarIA_(sistema, mensaje, partes) {
