@@ -38,6 +38,10 @@ Un solo archivo (`docs/index.html`) sirve teléfono y computadora. Antes de camb
 
 - **Estructura**: en teléfono el menú se desliza con el botón ⋯; desde 1024 px de ancho queda fijo a la
   izquierda y el contenido usa columnas (`.dos`, `.rejilla`, `.publicar`). No hay dos versiones del código.
+- **Estética "Marca fuerte"** (elegida por Sebastián el 2026-12-02 entre tres opciones): el marco de la app va en
+  azul marino (`--marco`): es la cabecera en teléfono y el menú en computadora. Fondo `--fondo` azul muy claro,
+  tarjetas blancas, botones redondos y acentos en azul medio (`--primario`). En Hoy, "Qué sigue" continúa la
+  cabecera. Comunidad Savia usa lo mismo en olivo. Restaurar la anterior: `git checkout antes-estetica-b -- docs/index.html`.
 - **Tokens** (`:root`): paleta MÖÖnna (`--blue-*`, `--ink`, `--texto`, `--sutil`), estados (`--ok`, `--espera`,
   `--error` con sus fondos), radios (`--radio` 18 px, `--radio-chico` 10 px) y ancho del menú (`--lado`).
   La cuenta Comunidad Savia redefine los mismos tokens en olivo con `body.cuenta-savia`.
